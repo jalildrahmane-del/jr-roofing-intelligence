@@ -21,6 +21,11 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const outline=useMemo(()=>points?geographicProjectedOutline(points):'', [points]);
  const area=useMemo(()=>points?geographicArea(points):null,[points]);
  const imageFrame=useMemo(()=>{try{return points&&imagery?geographicImageFrame(points,imagery.bounds):null;}catch{return null;}},[points,imagery]);
+ const hadImageFrame=useRef(false);
+ useLayoutEffect(()=>{
+  if(hadImageFrame.current&&!imageFrame){setZoom(1);setCentre({x:150,y:150});}
+  hadImageFrame.current=Boolean(imageFrame);
+ },[imageFrame]);
  const minZoom=imageFrame?Math.min(1,300/(1.1*Math.max(imageFrame.width,imageFrame.height))):1;
  const pan=(x:number,y:number)=>setCentre(p=>({
  x:Math.max(Math.min(0,imageFrame?.x??0),Math.min(Math.max(300,imageFrame?imageFrame.x+imageFrame.width:300),p.x+x*30/zoom)),
