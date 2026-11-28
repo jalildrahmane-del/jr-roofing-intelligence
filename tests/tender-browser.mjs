@@ -194,6 +194,19 @@ try {
     assert.ok(Number(await diagram.locator("image").getAttribute("width"))>0);
     const comparisonOutline=await diagram.locator("polygon").getAttribute("points");
     const comparisonImage=await diagram.locator("image").getAttribute("href");
+    await geoPreview.getByRole("button",{name:"Fit reference image",exact:true}).click();
+    const imageView=(await diagram.getAttribute("viewBox")).split(' ').map(Number);
+    const imageBox=await diagram.locator("image").evaluate(el=>({x:Number(el.getAttribute('x')),y:Number(el.getAttribute('y')),width:Number(el.getAttribute('width')),height:Number(el.getAttribute('height'))}));
+    assert.ok(imageView[0]<=imageBox.x && imageView[1]<=imageBox.y);
+    assert.ok(imageView[0]+imageView[2]>=imageBox.x+imageBox.width && imageView[1]+imageView[3]>=imageBox.y+imageBox.height);
+    assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
+    assert.equal(await geoPreview.getByRole("button",{name:"Zoom out outline",exact:true}).isDisabled(),true);
+    await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
+    await geoPreview.getByRole("button",{name:"Zoom out outline",exact:true}).click();
+    assert.deepEqual((await diagram.getAttribute("viewBox")).split(' ').map(Number),imageView);
+    await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
+    assert.equal(await diagram.getAttribute("viewBox"),"0 0 300 300");
+
     const opacity=geoPreview.getByRole("slider",{name:"Reference image opacity",exact:true});
     await opacity.focus();await page.keyboard.press("Home");await page.keyboard.press("ArrowRight");
     assert.equal(await diagram.locator("image").getAttribute("opacity"),"0.15");

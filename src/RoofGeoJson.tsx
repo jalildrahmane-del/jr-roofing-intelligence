@@ -15,13 +15,16 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [zoom,setZoom]=useState(1),[centre,setCentre]=useState({x:150,y:150});
  const fitView=()=>{setZoom(1);setCentre({x:150,y:150});};
  const resetView=()=>{setSelectedIndex(0);setOpenEditorRequest(0);fitView();};
- const pan=(x:number,y:number)=>setCentre(p=>({x:Math.max(0,Math.min(300,p.x+x*30/zoom)),y:Math.max(0,Math.min(300,p.y+y*30/zoom))}));
  const savedPoints=useMemo(()=>{try{return saved?parseRoofGeoJson(JSON.stringify(saved)):null;}catch{return null;}},[saved]);
  const [points,setPoints]=useState<[number,number][]|null>(savedPoints),[error,setError]=useState('');
  const distances=useMemo(()=>points?geographicDistances(points):null,[points]);
  const outline=useMemo(()=>points?geographicProjectedOutline(points):'', [points]);
  const area=useMemo(()=>points?geographicArea(points):null,[points]);
  const imageFrame=useMemo(()=>{try{return points&&imagery?geographicImageFrame(points,imagery.bounds):null;}catch{return null;}},[points,imagery]);
+ const minZoom=imageFrame?Math.min(1,300/(1.1*Math.max(imageFrame.width,imageFrame.height))):1;
+ const pan=(x:number,y:number)=>setCentre(p=>({
+ x:Math.max(Math.min(0,imageFrame?.x??0),Math.min(Math.max(300,imageFrame?imageFrame.x+imageFrame.width:300),p.x+x*30/zoom)),
+ y:Math.max(Math.min(0,imageFrame?.y??0),Math.min(Math.max(300,imageFrame?imageFrame.y+imageFrame.height:300),p.y+y*30/zoom))}));
  const dirty=points!==null && JSON.stringify(points)!==JSON.stringify(savedPoints);
  return <details><summary>Preview georeferenced roof outline</summary>
  <p>Import one WGS84 GeoJSON polygon. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
@@ -55,6 +58,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }}>Download geographic measurement record</button>}
  {points&&<GeographicImagery points={points} onChange={setImagery} savedReference={savedReference} onSaveRecord={onSaveReference&&!importing?record=>onSaveReference(record,roofGeoJsonExport(points)):undefined}/>}
  {points&&imagery&&imageFrame&&<fieldset><legend>Reference image comparison</legend>
+ <button type="button" onClick={()=>{setImageVisible(true);setZoom(minZoom);setCentre({x:imageFrame.x+imageFrame.width/2,y:imageFrame.y+imageFrame.height/2});}}>Fit reference image</button>
  <label><input type="checkbox" checked={imageVisible} onChange={e=>setImageVisible(e.target.checked)}/>Show reference image</label>
  <label>Reference image opacity<input type="range" min="0.1" max="1" step="0.05" value={imageOpacity} disabled={!imageVisible} onChange={e=>setImageOpacity(Number(e.target.value))}/></label>
  <span>{Math.round(imageOpacity*100)}% opacity</span>
@@ -67,13 +71,13 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setFuture(f=>f.slice(0,-1));setError('');resetView();
  }}>Redo geographic edit</button><div role="group" aria-label="Geographic outline navigation">
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
- <button type="button" disabled={zoom<=1} onClick={()=>setZoom(z=>Math.max(1,z/2))}>Zoom out outline</button>
+ <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>
  <button type="button" onClick={()=>pan(1,0)}>Pan outline east</button>
  <button type="button" onClick={()=>pan(0,-1)}>Pan outline north</button>
  <button type="button" onClick={()=>pan(0,1)}>Pan outline south</button>
  <button type="button" onClick={fitView}>Fit outline</button>
- <span aria-live="polite">Outline zoom: {zoom}×</span></div><svg role="group" aria-label="Imported roof outline in longitude and latitude" viewBox={`${centre.x-150/zoom} ${centre.y-150/zoom} ${300/zoom} ${300/zoom}`}><title>North-up local projected outline</title>{imagery&&imageFrame&&imageVisible&&<image aria-label="Local reference imagery" href={imagery.url} opacity={imageOpacity} {...imageFrame} preserveAspectRatio="none" pointerEvents="none"/>}<polygon points={outline} fill={imagery&&imageFrame&&imageVisible?"#d6e6f233":"#d6e6f2"} stroke="#304b6b" strokeWidth={2/zoom} />{outline.split(' ').map((coordinate,i)=>{const [x,y]=coordinate.split(',').map(Number);return <g key={i} role="button" tabIndex={0} aria-label={`Select geographic vertex ${i+1}`} aria-pressed={i===selectedIndex} onClick={()=>{setSelectedIndex(i);setOpenEditorRequest(n=>n+1);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedIndex(i);setOpenEditorRequest(n=>n+1);}}} style={{cursor:'pointer'}}><circle cx={x} cy={y} r={3/zoom} fill={i===selectedIndex?'#b04410':'#304b6b'} /><text x={x+5/zoom} y={y-5/zoom} fontSize={12/zoom} fill="#172c42" stroke="white" strokeWidth={2/zoom} paintOrder="stroke">{i+1}</text><circle cx={x} cy={y} r={12/zoom} fill="transparent" stroke={i===selectedIndex?'#b04410':'transparent'} strokeWidth={1/zoom}/></g>;})}</svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" onClick={()=>{
+ <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg role="group" aria-label="Imported roof outline in longitude and latitude" viewBox={`${centre.x-150/zoom} ${centre.y-150/zoom} ${300/zoom} ${300/zoom}`}><title>North-up local projected outline</title>{imagery&&imageFrame&&imageVisible&&<image aria-label="Local reference imagery" href={imagery.url} opacity={imageOpacity} {...imageFrame} preserveAspectRatio="none" pointerEvents="none"/>}<polygon points={outline} fill={imagery&&imageFrame&&imageVisible?"#d6e6f233":"#d6e6f2"} stroke="#304b6b" strokeWidth={2/zoom} />{outline.split(' ').map((coordinate,i)=>{const [x,y]=coordinate.split(',').map(Number);return <g key={i} role="button" tabIndex={0} aria-label={`Select geographic vertex ${i+1}`} aria-pressed={i===selectedIndex} onClick={()=>{setSelectedIndex(i);setOpenEditorRequest(n=>n+1);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedIndex(i);setOpenEditorRequest(n=>n+1);}}} style={{cursor:'pointer'}}><circle cx={x} cy={y} r={3/zoom} fill={i===selectedIndex?'#b04410':'#304b6b'} /><text x={x+5/zoom} y={y-5/zoom} fontSize={12/zoom} fill="#172c42" stroke="white" strokeWidth={2/zoom} paintOrder="stroke">{i+1}</text><circle cx={x} cy={y} r={12/zoom} fill="transparent" stroke={i===selectedIndex?'#b04410':'transparent'} strokeWidth={1/zoom}/></g>;})}</svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" onClick={()=>{
  const url=URL.createObjectURL(new Blob([roofGeoJsonExport(points)],{type:'application/geo+json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-roof-outline.geojson';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download validated GeoJSON outline</button><button type="button" onClick={()=>{
