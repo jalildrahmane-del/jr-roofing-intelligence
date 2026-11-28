@@ -122,3 +122,17 @@ export function geographicImageFrame(points:[number,number][],bounds:GeographicI
  const width=(maxX-minX)*correction,height=maxY-minY,scale=260/Math.max(width,height);
  return {x:(300-width*scale)/2+(west-minX)*correction*scale,y:(300-height*scale)/2+(maxY-north)*scale,width:(east-west)*correction*scale,height:(north-south)*scale};
 }
+
+/** Spreadsheet review export; numeric values retain precision and carry explicit limitations. */
+export function geographicMeasurementCsv(points: [number,number][]): string {
+ const valid=parseRoofGeoJson(roofGeoJsonExport(points));
+ const distances=geographicDistances(valid);
+ const common=['EPSG:4326','preliminary-unverified',6371008.8,'Horizontal approximation only; no slope elevation openings or waste; not adopted into estimates; independently verify before use'];
+ const rows:(string|number)[][]=[['measurement','from_vertex','to_vertex','from_longitude_degrees','from_latitude_degrees','to_longitude_degrees','to_latitude_degrees','value','unit','method','crs','status','earth_radius_metres','limitations']];
+ for(const edge of distances.edges){
+  rows.push(['edge',edge.from,edge.to,...valid[edge.from-1],...valid[edge.to-1],edge.metres,'m','spherical-haversine',...common]);
+ }
+ rows.push(['perimeter','','','','','','',distances.perimeterMetres,'m','spherical-haversine',...common]);
+ rows.push(['footprint_area','','','','','','',geographicArea(valid),'m2','spherical-chamberlain-duquette',...common]);
+ return rows.map(row=>row.join(',')).join('\r\n')+'\r\n';
+}

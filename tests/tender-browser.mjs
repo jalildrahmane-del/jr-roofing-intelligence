@@ -383,6 +383,19 @@ try {
     assert.ok(Math.abs(measurementRecord.footprintAreaSquareMetres-expectedFootprint)<0.0001);
     assert.deepEqual(measurementRecord.geometry.coordinates[0][0],[-0.4001,51.8]);
     assert.equal(measurementRecord.perimeterMetres,measurementRecord.edges.reduce((sum,e)=>sum+e.metres,0));
+    const measurementCsvPending=page.waitForEvent("download");
+    await geoPreview.getByRole("button",{name:"Download geographic measurements CSV",exact:true}).click();
+    const measurementCsvDownload=await measurementCsvPending;
+    assert.equal(measurementCsvDownload.suggestedFilename(),"preliminary-geographic-measurements.csv");
+    const measurementRows=readFileSync(await measurementCsvDownload.path(),"utf8").trimEnd().split("\r\n").map(row=>row.split(","));
+    assert.equal(measurementRows.length,measurementRecord.edges.length+3);
+    measurementRecord.edges.forEach((edge,i)=>{
+      assert.equal(Number(measurementRows[i+1][7]),edge.metres);
+      assert.deepEqual(measurementRows[i+1].slice(3,5).map(Number),measurementRecord.geometry.coordinates[0][i]);
+      assert.equal(measurementRows[i+1][11],"preliminary-unverified");
+    });
+    assert.equal(Number(measurementRows.at(-2)[7]),measurementRecord.perimeterMetres);
+    assert.equal(Number(measurementRows.at(-1)[7]),measurementRecord.footprintAreaSquareMetres);
     const distancePanel=geoPreview.getByRole("region",{name:"Preliminary geographic distances"});
     assert.equal(await distancePanel.locator("tbody tr").count(),3);
     assert.ok((await distancePanel.textContent()).includes("Approximate perimeter:"));
