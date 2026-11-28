@@ -270,7 +270,18 @@ try {
     assert.equal(await geoPreview.getByLabel("Image source reference",{exact:true}).inputValue(),"Synthetic test source");
     await appliedImageDetails.getByText("Image fields match the applied record.",{exact:true}).waitFor();
 
+    await geoPreview.getByRole("button",{name:"Select geographic vertex 3",exact:true}).click();
+    await geoPreview.getByLabel("Vertex latitude",{exact:true}).fill("51.8012");
+    await geoPreview.getByRole("button",{name:"Fit reference image",exact:true}).click();
+    await geoPreview.getByRole("button",{name:"Pan outline east",exact:true}).click();
     await geoPreview.getByRole("button",{name:"Remove reference image",exact:true}).click();
+    assert.equal(await diagram.getAttribute("viewBox"),"0 0 300 300");
+    assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.8012");
+    await geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true}).click();
+    await geoPreview.getByText("Edit geographic vertex",{exact:true}).click();
+
     assert.equal(await diagram.locator("image").count(),0);
     assert.equal(await geoPreview.getByRole("button",{name:"Download applied image record",exact:true}).isDisabled(),true);
     assert.equal(await appliedImageDetails.count(),0);
