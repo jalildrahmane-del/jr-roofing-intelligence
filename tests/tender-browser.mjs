@@ -193,6 +193,19 @@ try {
     assert.ok((await diagram.locator("image").getAttribute("href")).startsWith("data:image/png"));
     assert.ok(Number(await diagram.locator("image").getAttribute("width"))>0);
     const comparisonOutline=await diagram.locator("polygon").getAttribute("points");
+    const edgeLabels=diagram.locator('g[aria-label="Preliminary edge length labels"] text');
+    assert.equal(await edgeLabels.count(),0);
+    await geoPreview.getByLabel("Show preliminary edge lengths",{exact:true}).check();
+    const edgeRows=geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr");
+    assert.equal(await edgeLabels.count(),await edgeRows.count());
+    for(let i=0;i<await edgeRows.count();i++){
+      const cells=await edgeRows.nth(i).locator("td").allTextContents();
+      assert.equal(await edgeLabels.nth(i).textContent(),`${cells[0].replaceAll(" ","")}: ~${cells[1]} m`);
+    }
+    assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
+    await geoPreview.getByLabel("Show preliminary edge lengths",{exact:true}).uncheck();
+    assert.equal(await edgeLabels.count(),0);
+
     const comparisonImage=await diagram.locator("image").getAttribute("href");
     await geoPreview.getByRole("button",{name:"Fit reference image",exact:true}).click();
     const imageView=(await diagram.getAttribute("viewBox")).split(' ').map(Number);
