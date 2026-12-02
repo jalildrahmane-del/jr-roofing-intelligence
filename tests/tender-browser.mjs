@@ -539,6 +539,18 @@ try {
     await geoPreview.getByRole("button",{name:"Restore saved image source record",exact:true}).click();
     assert.equal(await diagram.locator("image").count(),1);
     assert.equal(await geoPreview.getByLabel("Image source reference",{exact:true}).inputValue(),"Synthetic test source");
+    await geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true}).click();
+    await geoPreview.getByLabel("Vertex latitude",{exact:true}).fill("51.798");
+    await geoPreview.getByRole("button",{name:"Apply geographic vertex",exact:true}).click();
+    assert.ok((await savedSourcePanel.getByRole("alert").textContent()).includes("Saved image bounds do not cover the current roof boundary"));
+    assert.equal(await savedSourcePanel.getByRole("button",{name:"Restore saved image source record",exact:true}).isDisabled(),true);
+    const staleSourcePending=page.waitForEvent("download");
+    await savedSourcePanel.getByRole("button",{name:"Download saved image source record",exact:true}).click();
+    const staleSourceDownload=await staleSourcePending;
+    assert.deepEqual(JSON.parse(readFileSync(await staleSourceDownload.path(),"utf8")),imageRecord);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.equal(await savedSourcePanel.getByRole("alert").count(),0);
+    assert.equal(await savedSourcePanel.getByRole("button",{name:"Restore saved image source record",exact:true}).isDisabled(),false);
     await geoPreview.getByRole("button",{name:"Remove saved image source record",exact:true}).click();
     await saved("roof");await page.reload();
     await sketch.getByText("Preview georeferenced roof outline",{exact:true}).click();
