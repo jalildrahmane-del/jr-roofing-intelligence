@@ -373,6 +373,14 @@ try {
     assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
     assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
     assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.8012");
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).isDisabled(),true);
+    const otherCorner=geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true});
+    assert.equal(await otherCorner.getAttribute("aria-disabled"),"true");
+    await otherCorner.dispatchEvent("click");
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.8012");
+    await geoPreview.getByRole("button",{name:"Reset coordinate fields",exact:true}).click();
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).isDisabled(),false);
     await geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true}).click();
     await geoPreview.getByText("Edit geographic vertex",{exact:true}).click();
 
@@ -402,6 +410,11 @@ try {
     await page.keyboard.press("Space");
     assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).isVisible(),true);
     assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.8012");
+    await geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true}).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.8012");
+    await geoPreview.getByRole("button",{name:"Reset coordinate fields",exact:true}).click();
     await geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true}).focus();
     await page.keyboard.press("Enter");
     assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"0");
