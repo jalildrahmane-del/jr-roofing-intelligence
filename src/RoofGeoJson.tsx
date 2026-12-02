@@ -1,6 +1,6 @@
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicImageFrame, parseRoofGeoJson, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord} from './roof-geojson.ts';
+import {geographicImageFrame, parseRoofGeoJson, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv} from './roof-geojson.ts';
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [showEdgeLengths,setShowEdgeLengths]=useState(false);
  const [imageVisible,setImageVisible]=useState(true),[imageOpacity,setImageOpacity]=useState(0.7);
@@ -62,6 +62,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const url=URL.createObjectURL(new Blob([geographicMeasurementRecord(points)],{type:'application/json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-measurements.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download geographic measurement record</button>}
+ {points&&<button type="button" disabled={importing} onClick={()=>{
+ const url=URL.createObjectURL(new Blob([geographicMeasurementCsv(points)],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-measurements.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }}>Download geographic measurements CSV</button>}
  {points&&<GeographicImagery points={points} onChange={setImagery} savedReference={savedReference} onSaveRecord={onSaveReference&&!importing?record=>onSaveReference(record,roofGeoJsonExport(points)):undefined}/>}
  {points&&imagery&&imageFrame&&<fieldset><legend>Reference image comparison</legend>
  <button type="button" onClick={()=>{setImageVisible(true);setZoom(minZoom);setCentre({x:imageFrame.x+imageFrame.width/2,y:imageFrame.y+imageFrame.height/2});}}>Fit reference image</button>

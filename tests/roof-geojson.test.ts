@@ -1,3 +1,4 @@
+import {geographicMeasurementCsv} from '../src/roof-geojson.ts';
 import test from 'node:test';import assert from 'node:assert/strict';import {parseRoofGeoJson, roofGeoJsonExport, geographicOutline, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicProjectedOutline, geographicImageFrame} from '../src/roof-geojson.ts';
 const polygon={type:'Polygon',coordinates:[[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.8]]]};
 test('reads polygon and feature without trusting arbitrary properties',()=>{
@@ -138,4 +139,27 @@ test('georeferenced image frame aligns source bounds with projected vertices',()
  for(const bounds of [{...b,west:0},{...b,east:NaN},{...b,north:95},{...b,east:2},{...b,west:-0.3995}])assert.throws(()=>geographicImageFrame(points,bounds));
  const wider=geographicImageFrame(points,{west:-0.401,south:51.799,east:-0.398,north:51.802});
  assert.ok(wider.x<frame.x&&wider.y<frame.y&&wider.width>frame.width);
+});
+
+test('measurement CSV retains edge coordinates, numeric precision and preliminary context',()=>{
+ const points:[number,number][]=[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.801]];
+ const csv=geographicMeasurementCsv(points);
+ const rows=csv.trimEnd().split('\r\n').map(row=>row.split(','));
+ assert.equal(rows.length,7);
+ assert.ok(rows.every(row=>row.length===14));
+ const record=JSON.parse(geographicMeasurementRecord(points));
+ record.edges.forEach((edge:any,i:number)=>{
+  assert.deepEqual(rows[i+1].slice(0,7),['edge',String(edge.from),String(edge.to),...points[edge.from-1].map(String),...points[edge.to-1].map(String)]);
+  assert.equal(Number(rows[i+1][7]),edge.metres);
+ });
+ assert.equal(Number(rows[5][7]),record.perimeterMetres);
+ assert.equal(Number(rows[6][7]),record.footprintAreaSquareMetres);
+ assert.equal(rows[6][8],'m2');
+ for(const row of rows.slice(1)){
+  assert.equal(row[10],'EPSG:4326');assert.equal(row[11],'preliminary-unverified');
+  assert.equal(row[12],'6371008.8');assert.match(row[13],/not adopted into estimates/);
+ }
+ const edited:[number,number][]=points.map(p=>[...p]);edited[0][0]-=0.0001;
+ assert.notEqual(geographicMeasurementCsv(edited),csv);
+ assert.throws(()=>geographicMeasurementCsv([[0,0],[1,1],[0,1],[1,0]]));
 });
