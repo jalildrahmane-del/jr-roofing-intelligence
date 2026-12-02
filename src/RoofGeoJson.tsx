@@ -32,6 +32,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const pan=(x:number,y:number)=>setCentre(p=>({
  x:Math.max(Math.min(0,imageFrame?.x??0),Math.min(Math.max(300,imageFrame?imageFrame.x+imageFrame.width:300),p.x+x*30/zoom)),
  y:Math.max(Math.min(0,imageFrame?.y??0),Math.min(Math.max(300,imageFrame?imageFrame.y+imageFrame.height:300),p.y+y*30/zoom))}));
+ const applyImport=(next:[number,number][])=>{
+  if(JSON.stringify(next)===JSON.stringify(points))return;
+  setHistory(h=>points?[...h.slice(-19),points]:[]);setFuture([]);setPoints(next);resetView();
+ };
  const dirty=points!==null && JSON.stringify(points)!==JSON.stringify(savedPoints);
  return <details><summary>Preview georeferenced roof outline</summary>
  <p>Import one WGS84 GeoJSON polygon or a downloaded geographic measurement JSON record. Only the boundary is imported; lengths and area are recalculated, and recorded values or approval claims are not adopted. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
@@ -39,15 +43,15 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {savedPoints && (dirty || !points) && <button type="button" disabled={saving} onClick={()=>{request.current++;setImporting(false);setPoints(savedPoints);setHistory([]);setFuture([]);setError('');resetView();}}>Restore saved geographic outline</button>}
  <details><summary>Paste GeoJSON boundary</summary>
  <label>GeoJSON boundary text<textarea value={pasted} onChange={e=>setPasted(e.target.value)} /></label>
- <p>Paste one WGS84 polygon, up to 100 KB. Import validates it before replacing the working outline.</p>
+ <p>Paste one WGS84 polygon, up to 100 KB. Import validates it before replacing the working outline. Undo geographic edit restores the previous boundary after a replacement import.</p>
  <button type="button" disabled={saving || !pasted.trim()} onClick={()=>{
  request.current++;setImporting(false);setError('');
- try {const next=parseGeographicImport(pasted);setPoints(next);setHistory([]);setFuture([]);resetView();setPasted('');}catch(e){setError((e as Error).message);}
+ try {const next=parseGeographicImport(pasted);applyImport(next);setPasted('');}catch(e){setError((e as Error).message);}
  }}>Import pasted geographic outline</button></details>
  <label>Roof GeoJSON file<input type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={async e=>{
  const file=e.target.files?.[0];e.target.value="";if(!file)return;
  const generation=++request.current;setImporting(true);setError('');
- try {if(file.size>100000)throw Error('GeoJSON must be at most 100 KB.');const parsed=parseGeographicImport(await file.text());if(generation===request.current){setPoints(parsed);setHistory([]);setFuture([]);resetView();}}catch(err){if(generation===request.current)setError((err as Error).message);}finally{if(generation===request.current)setImporting(false);}
+ try {if(file.size>100000)throw Error('GeoJSON must be at most 100 KB.');const parsed=parseGeographicImport(await file.text());if(generation===request.current){applyImport(parsed);}}catch(err){if(generation===request.current)setError((err as Error).message);}finally{if(generation===request.current)setImporting(false);}
  }}/></label>
  {importing && <p aria-live="polite">Reading geographic outline… Save is unavailable until validation finishes.</p>}
  {onSave && <button type="button" disabled={saving || importing || !points} onClick={async()=>{if(!points)return;setSaving(true);setError('');try{await onSave(roofGeoJsonExport(points));}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>{saving?'Saving geographic outline…':'Save geographic roof revision'}</button>}

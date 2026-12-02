@@ -583,6 +583,28 @@ try {
     assert.equal(await geoPreview.locator("li").count(),3);
     assert.equal(await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).inputValue(),"");
     assert.equal(await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).isDisabled(),true);
+    // Replacement imports share edit history; rejected and identical imports preserve redo.
+    await geoInput.setInputFiles({name:"replacement.geojson",mimeType:"application/json",buffer:Buffer.from(quadGeo)});
+    await geoPreview.getByText("4 geographic boundary points loaded. Longitude, latitude in degrees; not metres.",{exact:true}).waitFor();
+    assert.equal(await geoPreview.locator("li").count(),4);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),["-0.4, 51.8","-0.399, 51.8","-0.399, 51.801"]);
+    await geoInput.setInputFiles({name:"bad.geojson",mimeType:"application/json",buffer:Buffer.from('{"type":"Point"}')});
+    await geoPreview.getByRole("alert").waitFor();
+    assert.equal(await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).isDisabled(),false);
+    await geoInput.setInputFiles({name:"same.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
+    await geoPreview.getByText("Reading geographic outline… Save is unavailable until validation finishes.",{exact:true}).waitFor({state:"hidden"});
+    assert.equal(await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).isDisabled(),false);
+    await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),4);
+    await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).fill(validGeo);
+    await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),3);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),4);
+    await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).fill(validGeo);
+    await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).click();
+    assert.equal(await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).isDisabled(),true);
     await geoPreview.getByRole("button",{name:"Clear geographic preview"}).click();
     // The same local file must be selectable again after clearing the preview.
     await geoInput.setInputFiles({name:"roof.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
