@@ -112,6 +112,12 @@ function GeoEditor({edges,points,index,setIndex,openRequest,onApply}:{edges:Retu
  return <details ref={editor}><summary>Edit geographic vertex</summary>
  <p>Changes are preliminary and only applied after validation. Download the outline to keep them; save a geographic roof revision to retain them in the survey history.</p>
  <label>Geographic vertex<select aria-label="Geographic vertex" value={index} onChange={e=>{const i=Number(e.target.value);setIndex(i);setLongitude(String(points[i][0]));setLatitude(String(points[i][1]));setError('');}}>{points.map((_,i)=><option key={i} value={i}>Vertex {i+1}</option>)}</select></label>
+ <div role="group" aria-label="Review boundary corners">
+ <button type="button" disabled={pending} onClick={()=>setIndex((index+points.length-1)%points.length)}>Previous geographic corner</button>
+ <button type="button" disabled={pending} onClick={()=>setIndex((index+1)%points.length)}>Next geographic corner</button>
+ <span aria-live="polite">Corner {index+1} of {points.length}</span>
+ {pending&&<p>Apply or reset coordinate edits before stepping to another corner.</p>}
+ </div>
  <section aria-label="Selected corner edge measurements"><h4>Edges at corner {index+1}</h4>
  <p>Current boundary only; unapplied coordinate text is excluded. Approximate horizontal lengths, not slope-adjusted or verified survey quantities.</p>
  <table><thead><tr><th>Direction</th><th>Edge</th><th>Approximate length (m)</th></tr></thead><tbody>{edges.filter(edge=>edge.from===index+1||edge.to===index+1).map(edge=><tr key={edge.from}><td>{edge.to===index+1?'Incoming':'Outgoing'}</td><td>{edge.from} → {edge.to}</td><td>{edge.metres.toFixed(2)}</td></tr>)}</tbody></table></section>
