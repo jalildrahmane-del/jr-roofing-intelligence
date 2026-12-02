@@ -199,6 +199,22 @@ try {
     assert.equal(await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).isDisabled(),originalUndoState);
     assert.equal(await geoPreview.getByRole("button",{name:"Reset coordinate fields",exact:true}).isDisabled(),true);
     await geoPreview.getByLabel("Vertex latitude",{exact:true}).fill("51.9");
+    await geoPreview.getByRole("button",{name:"Pan outline west",exact:true}).click();
+    await geoPreview.getByRole("button",{name:"Focus selected corner",exact:true}).click();
+    const selectedScreenPoint=originalVertexOutline.split(" ")[2].split(",").map(Number);
+    const focusBox=(await diagram.getAttribute("viewBox")).split(" ").map(Number);
+    assert.equal(focusBox[2],75);assert.equal(focusBox[3],75);
+    assert.ok(Math.abs(focusBox[0]+focusBox[2]/2-selectedScreenPoint[0])<1e-9);
+    assert.ok(Math.abs(focusBox[1]+focusBox[3]/2-selectedScreenPoint[1])<1e-9);
+    await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
+    await geoPreview.getByRole("button",{name:"Focus selected corner",exact:true}).click();
+    assert.equal((await diagram.getAttribute("viewBox")).split(" ")[2],"37.5");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.9");
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
+    assert.equal(await diagram.locator("polygon").getAttribute("points"),originalVertexOutline);
+    await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
+    assert.equal(await diagram.getAttribute("viewBox"),"0 0 300 300");
+
     await geoPreview.getByRole("button",{name:"Insert midpoint after selected",exact:true}).click();
     assert.equal(await geoPreview.locator("li").count(),4);
     assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"3");
