@@ -1,3 +1,4 @@
+import {parseGeographicImport} from '../src/roof-geojson.ts';
 import {geographicMeasurementCsv, insertGeographicMidpoint} from '../src/roof-geojson.ts';
 import test from 'node:test';import assert from 'node:assert/strict';import {parseRoofGeoJson, roofGeoJsonExport, geographicOutline, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicProjectedOutline, geographicImageFrame} from '../src/roof-geojson.ts';
 const polygon={type:'Polygon',coordinates:[[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.8]]]};
@@ -173,4 +174,15 @@ test('midpoint insertion splits selected and closing edges without mutating sour
  for(const index of [-1,4,0.5,NaN])assert.throws(()=>insertGeographicMidpoint(points,index));
  const full:[number,number][]=Array.from({length:500},(_,i)=>[Math.cos(i*2*Math.PI/500)*0.01,Math.sin(i*2*Math.PI/500)*0.01]);
  assert.throws(()=>insertGeographicMidpoint(full,0),/at most 500/);
+});
+
+test('review record import trusts only validated boundary geometry',()=>{
+ const points=parseRoofGeoJson(JSON.stringify(polygon));
+ const record=JSON.parse(geographicMeasurementRecord(points));
+ assert.deepEqual(parseGeographicImport(JSON.stringify(record)),points);
+ record.footprintAreaSquareMetres=999999;record.perimeterMetres=-1;record.edges=[];record.methods={distance:'invented'};
+ assert.deepEqual(parseGeographicImport(JSON.stringify(record)),points);
+ assert.deepEqual(parseGeographicImport(JSON.stringify(polygon)),points);
+ for(const patch of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{geometry:{type:'Point',coordinates:[0,0]}}])assert.throws(()=>parseGeographicImport(JSON.stringify({...record,...patch})));
+ assert.throws(()=>parseGeographicImport(' '.repeat(100001)),/100 KB/);
 });
