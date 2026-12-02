@@ -188,17 +188,32 @@ try {
     assert.equal(await cornerRows.count(),2);
     assert.deepEqual(await cornerRows.nth(0).locator("td").allTextContents(),["Incoming","2 → 3",await geoPreview.getByRole("region",{name:"Preliminary geographic distances",exact:true}).locator("tbody tr").nth(1).locator("td").nth(1).textContent()]);
     assert.equal(await cornerRows.nth(1).locator("td").nth(1).textContent(),"3 → 1");
+    await geoPreview.getByRole("button",{name:"Next geographic corner",exact:true}).click();
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"0");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.8");
+    assert.equal(await geoPreview.getByRole("button",{name:"Select geographic vertex 1",exact:true}).getAttribute("aria-pressed"),"true");
+    assert.deepEqual(await cornerRows.locator("td:nth-child(2)").allTextContents(),["1 → 2","3 → 1"]);
+    await geoPreview.getByRole("button",{name:"Previous geographic corner",exact:true}).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).isVisible(),true);
     const originalCornerMeasurements=await cornerRows.allTextContents();
     const originalVertexOutline=await diagram.locator("polygon").getAttribute("points");
     const originalUndoState=await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).isDisabled();
     assert.equal(await geoPreview.getByRole("button",{name:"Reset coordinate fields",exact:true}).isDisabled(),true);
     await geoPreview.getByLabel("Vertex latitude",{exact:true}).fill("");
+    assert.equal(await geoPreview.getByRole("button",{name:"Previous geographic corner",exact:true}).isDisabled(),true);
+    assert.equal(await geoPreview.getByRole("button",{name:"Next geographic corner",exact:true}).isDisabled(),true);
+
     await geoPreview.getByRole("button",{name:"Apply geographic vertex",exact:true}).click();
     await geoPreview.getByText("Enter both longitude and latitude.",{exact:true}).waitFor();
     assert.deepEqual(await cornerRows.allTextContents(),originalCornerMeasurements);
     await geoPreview.getByText("Unapplied coordinate edits — the boundary and exports still use the current vertex.",{exact:true}).waitFor();
     await geoPreview.getByRole("button",{name:"Reset coordinate fields",exact:true}).click();
     assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue(),"51.801");
+    assert.equal(await geoPreview.getByRole("button",{name:"Previous geographic corner",exact:true}).isDisabled(),false);
+    assert.equal(await geoPreview.getByRole("button",{name:"Next geographic corner",exact:true}).isDisabled(),false);
+
     assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
     assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).isVisible(),true);
     assert.equal(await geoPreview.getByText("Enter both longitude and latitude.",{exact:true}).count(),0);
