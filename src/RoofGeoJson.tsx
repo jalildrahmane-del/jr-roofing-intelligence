@@ -1,6 +1,6 @@
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicImageFrame, parseRoofGeoJson, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv} from './roof-geojson.ts';
+import {geographicImageFrame, parseRoofGeoJson, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [showEdgeLengths,setShowEdgeLengths]=useState(false);
  const [imageVisible,setImageVisible]=useState(true),[imageOpacity,setImageOpacity]=useState(0.7);
@@ -123,6 +123,10 @@ function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,n
  const validated=parseRoofGeoJson(roofGeoJsonExport(next));setError('');onApply(validated);
  }catch(e){setError((e as Error).message);}
  }}>Insert geographic vertex after selected</button>
+ <button type="button" disabled={points.length>=500} onClick={()=>{
+ try {const next=insertGeographicMidpoint(points,index);setError('');onApply(next);}catch(e){setError((e as Error).message);}
+ }}>Insert midpoint after selected</button>
+ <p>Midpoint uses the current boundary, not unapplied coordinate fields. It splits the edge to the next vertex (or back to vertex 1). Select the new corner to adjust it; this is a tracing aid, not a surveyed point.</p>
  <p>To add a corner, enter its coordinates and insert it after the selected vertex. The entire boundary must remain valid.</p>
  <button type="button" disabled={points.length<=3} onClick={()=>{
  try {const next=points.filter((_,i)=>i!==index);const validated=parseRoofGeoJson(roofGeoJsonExport(next));setError('');onApply(validated);}catch(e){setError((e as Error).message);}

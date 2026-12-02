@@ -1,4 +1,4 @@
-import {geographicMeasurementCsv} from '../src/roof-geojson.ts';
+import {geographicMeasurementCsv, insertGeographicMidpoint} from '../src/roof-geojson.ts';
 import test from 'node:test';import assert from 'node:assert/strict';import {parseRoofGeoJson, roofGeoJsonExport, geographicOutline, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicProjectedOutline, geographicImageFrame} from '../src/roof-geojson.ts';
 const polygon={type:'Polygon',coordinates:[[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.8]]]};
 test('reads polygon and feature without trusting arbitrary properties',()=>{
@@ -162,4 +162,15 @@ test('measurement CSV retains edge coordinates, numeric precision and preliminar
  const edited:[number,number][]=points.map(p=>[...p]);edited[0][0]-=0.0001;
  assert.notEqual(geographicMeasurementCsv(edited),csv);
  assert.throws(()=>geographicMeasurementCsv([[0,0],[1,1],[0,1],[1,0]]));
+});
+
+test('midpoint insertion splits selected and closing edges without mutating source',()=>{
+ const points:[number,number][]=[[0,0],[0.002,0],[0.002,0.002],[0,0.002]];
+ const before=JSON.stringify(points);
+ assert.deepEqual(insertGeographicMidpoint(points,0),[[0,0],[0.001,0],[0.002,0],[0.002,0.002],[0,0.002]]);
+ assert.deepEqual(insertGeographicMidpoint(points,3),[...points,[0,0.001]]);
+ assert.equal(JSON.stringify(points),before);
+ for(const index of [-1,4,0.5,NaN])assert.throws(()=>insertGeographicMidpoint(points,index));
+ const full:[number,number][]=Array.from({length:500},(_,i)=>[Math.cos(i*2*Math.PI/500)*0.01,Math.sin(i*2*Math.PI/500)*0.01]);
+ assert.throws(()=>insertGeographicMidpoint(full,0),/at most 500/);
 });

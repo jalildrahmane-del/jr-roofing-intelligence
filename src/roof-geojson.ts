@@ -136,3 +136,13 @@ export function geographicMeasurementCsv(points: [number,number][]): string {
  rows.push(['footprint_area','','','','','','',geographicArea(valid),'m2','spherical-chamberlain-duquette',...common]);
  return rows.map(row=>row.join(',')).join('\r\n')+'\r\n';
 }
+
+/** Split a local coordinate edge; this is a tracing aid, not a surveyed point. */
+export function insertGeographicMidpoint(points:[number,number][],index:number):[number,number][] {
+ const valid=parseRoofGeoJson(roofGeoJsonExport(points));
+ if(!Number.isInteger(index)||index<0||index>=valid.length)throw Error('Select a valid geographic vertex.');
+ if(valid.length>=500)throw Error('A geographic boundary can contain at most 500 vertices.');
+ const a=valid[index],b=valid[(index+1)%valid.length];
+ const midpoint:[number,number]=[a[0]+(b[0]-a[0])/2,a[1]+(b[1]-a[1])/2];
+ return parseRoofGeoJson(roofGeoJsonExport([...valid.slice(0,index+1),midpoint,...valid.slice(index+1)]));
+}

@@ -182,6 +182,20 @@ try {
     await geoPreview.getByText("3 geographic boundary points loaded. Longitude, latitude in degrees; not metres.",{exact:true}).waitFor();
     assert.equal(await geoPreview.locator("li").count(),3);
     const diagram=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude"});
+    await geoPreview.getByRole("button",{name:"Select geographic vertex 3",exact:true}).click();
+    await geoPreview.getByLabel("Vertex latitude",{exact:true}).fill("51.9");
+    await geoPreview.getByRole("button",{name:"Insert midpoint after selected",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),4);
+    const midpoint=await geoPreview.locator("li").nth(3).textContent();
+    const midpointNumbers=midpoint.split(", ").map(Number);
+    assert.ok(Math.abs(midpointNumbers[0]-(-0.3995))<1e-12);
+    assert.ok(Math.abs(midpointNumbers[1]-51.8005)<1e-12);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),3);
+    await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").nth(3).textContent(),midpoint);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+
     await geoPreview.getByText("Local georeferenced reference image",{exact:true}).click();
     await geoPreview.getByLabel("Local reference image",{exact:true}).setInputFiles("tests/fixtures/roof.png");
     for(const [side,value] of Object.entries({west:"-0.401",south:"51.799",east:"-0.398",north:"51.802"}))await geoPreview.getByLabel(`Image ${side} bound`,{exact:true}).fill(value);
