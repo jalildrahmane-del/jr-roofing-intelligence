@@ -131,8 +131,14 @@ try {
   for(const width of [1440,390]) {
     await page.setViewportSize({width,height:1000});
     const quadGeo=JSON.stringify({type:"Polygon",coordinates:[[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.801],[-0.4,51.8]]]});
-    await geoInput.setInputFiles({name:"quad.geojson",mimeType:"application/json",buffer:Buffer.from(quadGeo)});
+    const reviewImport={format:"jr-geographic-measurements",version:1,status:"preliminary-unverified",crs:"EPSG:4326",coordinateOrder:"longitude,latitude",geometry:JSON.parse(quadGeo),footprintAreaSquareMetres:999999,perimeterMetres:-1,edges:[]};
+    await geoInput.setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(reviewImport))});
+
     await geoPreview.getByRole("status").waitFor();
+    assert.equal(await geoPreview.locator("li").count(),4);
+    assert.notEqual(Number(await geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").textContent()),999999);
+    assert.equal(await geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr").count(),4);
+
     await geoPreview.getByText("Edit geographic vertex",{exact:true}).click();
     await geoPreview.getByLabel("Geographic vertex",{exact:true}).selectOption("1");
     await geoPreview.getByRole("button",{name:"Remove geographic vertex",exact:true}).click();
