@@ -100,6 +100,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
 
 function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
  const [longitude,setLongitude]=useState(String(points[index][0])),[latitude,setLatitude]=useState(String(points[index][1])),[error,setError]=useState('');
+ const pending=longitude!==String(points[index][0])||latitude!==String(points[index][1]);
  const editor=useRef<HTMLDetailsElement>(null);
  useLayoutEffect(()=>{setLongitude(String(points[index][0]));setLatitude(String(points[index][1]));setError('');},[points,index]);
  useLayoutEffect(()=>{if(editor.current)editor.current.open=false;},[points]);
@@ -116,6 +117,9 @@ function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,n
  const validated=parseRoofGeoJson(roofGeoJsonExport(next));setError('');onApply(validated);
  }catch(e){setError((e as Error).message);}
  }}>Apply geographic vertex</button>
+ <p aria-live="polite">{pending?'Unapplied coordinate edits — the boundary and exports still use the current vertex.':'Coordinate fields match the current vertex.'}</p>
+ <button type="button" disabled={!pending&&!error} onClick={()=>{setLongitude(String(points[index][0]));setLatitude(String(points[index][1]));setError('');}}>Reset coordinate fields</button>
+
  <button type="button" disabled={points.length>=500} onClick={()=>{
  try {
  if(!longitude.trim()||!latitude.trim())throw Error('Enter both longitude and latitude.');
