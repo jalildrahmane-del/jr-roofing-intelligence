@@ -544,12 +544,18 @@ try {
     await geoPreview.getByRole("button",{name:"Apply geographic vertex",exact:true}).click();
     assert.ok((await savedSourcePanel.getByRole("alert").textContent()).includes("Saved image bounds do not cover the current roof boundary"));
     assert.equal(await savedSourcePanel.getByRole("button",{name:"Restore saved image source record",exact:true}).isDisabled(),true);
+    assert.equal(await geoPreview.getByRole("button",{name:"Save image source roof revision",exact:true}).isDisabled(),true);
+    const appliedSourcePanel=geoPreview.getByRole("region",{name:"Applied reference image details",exact:true});
+    assert.ok((await appliedSourcePanel.getByRole("alert").textContent()).includes("Apply corrected source bounds or undo"));
     const staleSourcePending=page.waitForEvent("download");
     await savedSourcePanel.getByRole("button",{name:"Download saved image source record",exact:true}).click();
     const staleSourceDownload=await staleSourcePending;
     assert.deepEqual(JSON.parse(readFileSync(await staleSourceDownload.path(),"utf8")),imageRecord);
     await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     assert.equal(await savedSourcePanel.getByRole("alert").count(),0);
+    assert.equal(await appliedSourcePanel.getByRole("alert").count(),0);
+    assert.equal(await geoPreview.getByRole("button",{name:"Save image source roof revision",exact:true}).isDisabled(),false);
+
     assert.equal(await savedSourcePanel.getByRole("button",{name:"Restore saved image source record",exact:true}).isDisabled(),false);
     await geoPreview.getByRole("button",{name:"Remove saved image source record",exact:true}).click();
     await saved("roof");await page.reload();

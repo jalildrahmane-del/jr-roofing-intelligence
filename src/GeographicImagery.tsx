@@ -16,6 +16,10 @@ export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:
   try{geographicImageFrame(points,savedSource.bounds);return '';}catch{return 'Saved image bounds do not cover the current roof boundary. Restore a compatible boundary or save a corrected image source record. The saved record is retained for traceability.';}
  },[points,savedSource]);
  const applied=record?JSON.parse(record) as ReturnType<typeof parseReferenceImageRecord>:null;
+ const appliedBoundsError=useMemo(()=>{
+  if(!record)return '';
+  try{geographicImageFrame(points,JSON.parse(record).bounds);return '';}catch{return 'Applied image bounds do not cover the current roof boundary. Apply corrected source bounds or undo the boundary edit before saving the image source revision.';}
+ },[record,points]);
  const pending=Boolean(applied&&metadata&&(metadata.sha256!==applied.image.sha256||metadata.name!==applied.image.name||
  (sourceReference.trim()||null)!==applied.sourceReference||(imageDate||null)!==applied.imageDate||(rightsNotes.trim()||null)!==applied.rightsAndAlignmentNotes||
  (['west','south','east','north'] as const).some(key=>!bounds[key].trim()||Number(bounds[key])!==applied.bounds[key])));
@@ -28,6 +32,7 @@ export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:
  {applied&&<section aria-label="Applied reference image details"><h4>Applied reference image</h4>
  <dl><dt>File</dt><dd>{applied.image.name}</dd><dt>Source reference</dt><dd>{applied.sourceReference||'Not supplied'}</dd><dt>Capture date</dt><dd>{applied.imageDate||'Unknown'}</dd><dt>WGS84 bounds (west, south, east, north)</dt><dd>{applied.bounds.west}, {applied.bounds.south}, {applied.bounds.east}, {applied.bounds.north}</dd></dl>
  <p>Preliminary and unverified. The download describes this applied image.</p>
+ {appliedBoundsError&&<p role="alert">{appliedBoundsError}</p>}
  <p aria-live="polite">{pending?'Pending image or metadata changes — apply valid bounds to update the preview and record.':'Image fields match the applied record.'}</p>
  <button type="button" disabled={!pending&&!busy} onClick={()=>{
  generation.current++;setBusy(false);setError('');setUrl(appliedUrl);setMetadata(applied.image);
@@ -44,7 +49,7 @@ export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:
  generation.current++;setBounds({west:String(restored.bounds.west),south:String(restored.bounds.south),east:String(restored.bounds.east),north:String(restored.bounds.north)});setSourceReference(restored.sourceReference||'');setImageDate(restored.imageDate||'');setRightsNotes(restored.rightsAndAlignmentNotes||'');onChange({url,bounds:restored.bounds});setAppliedUrl(url);setRecord(JSON.stringify(restored,null,2));setError('');
  }catch(err){setError((err as Error).message);}}}>Restore saved image source record</button>
  {onSaveRecord&&<button type="button" disabled={saving||busy} onClick={async()=>{setSaving(true);setError('');try{await onSaveRecord(null);}catch(err){setError((err as Error).message);}finally{setSaving(false);}}}>Remove saved image source record</button>}</section>}
- {onSaveRecord&&<button type="button" disabled={!record||busy||saving} onClick={async()=>{setSaving(true);setError('');try{await onSaveRecord(record);}catch(err){setError((err as Error).message);}finally{setSaving(false);}}}>Save image source roof revision</button>}
+ {onSaveRecord&&<button type="button" disabled={!record||busy||saving||Boolean(appliedBoundsError)} onClick={async()=>{if(appliedBoundsError)return;setSaving(true);setError('');try{await onSaveRecord(record);}catch(err){setError((err as Error).message);}finally{setSaving(false);}}}>Save image source roof revision</button>}
  <label>Local reference image<input type="file" accept="image/png,image/jpeg" onChange={async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return;
  const current=++generation.current;setBusy(true);setError('');
