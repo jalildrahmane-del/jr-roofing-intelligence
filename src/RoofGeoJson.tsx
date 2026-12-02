@@ -75,7 +75,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <p>Comparison controls only affect this preview; image bounds, source record and roof coordinates are unchanged.</p>
  </fieldset>}
  {points&&imagery&&!imageFrame&&<p role="alert">Reference image hidden: its bounds no longer contain the roof. Update the image bounds or remove it.</p>}
- {points&&<><GeoEditor points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
+ {points&&<><GeoEditor edges={distances?.edges??[]} points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
  const previous=history.at(-1);if(!previous)return;request.current++;setImporting(false);setFuture(f=>[...f.slice(-19),points]);setPoints(previous);setHistory(h=>h.slice(0,-1));setError('');resetView();
  }}>Undo geographic edit</button><button type="button" disabled={!future.length} onClick={()=>{
  const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setFuture(f=>f.slice(0,-1));setError('');resetView();
@@ -102,7 +102,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </details>;
 }
 
-function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
+function GeoEditor({edges,points,index,setIndex,openRequest,onApply}:{edges:ReturnType<typeof geographicDistances>['edges'];points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
  const [longitude,setLongitude]=useState(String(points[index][0])),[latitude,setLatitude]=useState(String(points[index][1])),[error,setError]=useState('');
  const pending=longitude!==String(points[index][0])||latitude!==String(points[index][1]);
  const editor=useRef<HTMLDetailsElement>(null);
@@ -112,6 +112,9 @@ function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,n
  return <details ref={editor}><summary>Edit geographic vertex</summary>
  <p>Changes are preliminary and only applied after validation. Download the outline to keep them; save a geographic roof revision to retain them in the survey history.</p>
  <label>Geographic vertex<select aria-label="Geographic vertex" value={index} onChange={e=>{const i=Number(e.target.value);setIndex(i);setLongitude(String(points[i][0]));setLatitude(String(points[i][1]));setError('');}}>{points.map((_,i)=><option key={i} value={i}>Vertex {i+1}</option>)}</select></label>
+ <section aria-label="Selected corner edge measurements"><h4>Edges at corner {index+1}</h4>
+ <p>Current boundary only; unapplied coordinate text is excluded. Approximate horizontal lengths, not slope-adjusted or verified survey quantities.</p>
+ <table><thead><tr><th>Direction</th><th>Edge</th><th>Approximate length (m)</th></tr></thead><tbody>{edges.filter(edge=>edge.from===index+1||edge.to===index+1).map(edge=><tr key={edge.from}><td>{edge.to===index+1?'Incoming':'Outgoing'}</td><td>{edge.from} → {edge.to}</td><td>{edge.metres.toFixed(2)}</td></tr>)}</tbody></table></section>
  <label>Vertex longitude<input type="number" step="any" value={longitude} onChange={e=>setLongitude(e.target.value)} /></label>
  <label>Vertex latitude<input type="number" step="any" value={latitude} onChange={e=>setLatitude(e.target.value)} /></label>
  <button type="button" onClick={()=>{
