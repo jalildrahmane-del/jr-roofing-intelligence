@@ -75,7 +75,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <p>Comparison controls only affect this preview; image bounds, source record and roof coordinates are unchanged.</p>
  </fieldset>}
  {points&&imagery&&!imageFrame&&<p role="alert">Reference image hidden: its bounds no longer contain the roof. Update the image bounds or remove it.</p>}
- {points&&<><GeoEditor points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={next=>{if(JSON.stringify(next)===JSON.stringify(points))return;request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);resetView();}} /><button type="button" disabled={!history.length} onClick={()=>{
+ {points&&<><GeoEditor points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
  const previous=history.at(-1);if(!previous)return;request.current++;setImporting(false);setFuture(f=>[...f.slice(-19),points]);setPoints(previous);setHistory(h=>h.slice(0,-1));setError('');resetView();
  }}>Undo geographic edit</button><button type="button" disabled={!future.length} onClick={()=>{
  const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setFuture(f=>f.slice(0,-1));setError('');resetView();
@@ -98,7 +98,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </details>;
 }
 
-function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][])=>void}) {
+function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
  const [longitude,setLongitude]=useState(String(points[index][0])),[latitude,setLatitude]=useState(String(points[index][1])),[error,setError]=useState('');
  const editor=useRef<HTMLDetailsElement>(null);
  useLayoutEffect(()=>{setLongitude(String(points[index][0]));setLatitude(String(points[index][1]));setError('');},[points,index]);
@@ -124,9 +124,9 @@ function GeoEditor({points,index,setIndex,openRequest,onApply}:{points:[number,n
  }catch(e){setError((e as Error).message);}
  }}>Insert geographic vertex after selected</button>
  <button type="button" disabled={points.length>=500} onClick={()=>{
- try {const next=insertGeographicMidpoint(points,index);setError('');onApply(next);}catch(e){setError((e as Error).message);}
+ try {const next=insertGeographicMidpoint(points,index);setError('');onApply(next,index+1);}catch(e){setError((e as Error).message);}
  }}>Insert midpoint after selected</button>
- <p>Midpoint uses the current boundary, not unapplied coordinate fields. It splits the edge to the next vertex (or back to vertex 1). Select the new corner to adjust it; this is a tracing aid, not a surveyed point.</p>
+ <p>Midpoint uses the current boundary, not unapplied coordinate fields. It splits the edge to the next vertex (or back to vertex 1). The new corner stays selected for adjustment; this is a tracing aid, not a surveyed point.</p>
  <p>To add a corner, enter its coordinates and insert it after the selected vertex. The entire boundary must remain valid.</p>
  <button type="button" disabled={points.length<=3} onClick={()=>{
  try {const next=points.filter((_,i)=>i!==index);const validated=parseRoofGeoJson(roofGeoJsonExport(next));setError('');onApply(validated);}catch(e){setError((e as Error).message);}

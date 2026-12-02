@@ -186,10 +186,22 @@ try {
     await geoPreview.getByLabel("Vertex latitude",{exact:true}).fill("51.9");
     await geoPreview.getByRole("button",{name:"Insert midpoint after selected",exact:true}).click();
     assert.equal(await geoPreview.locator("li").count(),4);
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"3");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).isVisible(),true);
+    assert.equal(await geoPreview.getByRole("button",{name:"Select geographic vertex 4",exact:true}).getAttribute("aria-pressed"),"true");
     const midpoint=await geoPreview.locator("li").nth(3).textContent();
     const midpointNumbers=midpoint.split(", ").map(Number);
     assert.ok(Math.abs(midpointNumbers[0]-(-0.3995))<1e-12);
     assert.ok(Math.abs(midpointNumbers[1]-51.8005)<1e-12);
+    assert.ok(Math.abs(Number(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue())-51.8005)<1e-12);
+    await geoPreview.getByRole("button",{name:"Insert midpoint after selected",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),5);
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"4");
+    assert.equal(await geoPreview.getByLabel("Vertex latitude",{exact:true}).isVisible(),true);
+    assert.ok(Math.abs(Number(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue())-51.80025)<1e-12);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),4);
+
     await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     assert.equal(await geoPreview.locator("li").count(),3);
     await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).click();
