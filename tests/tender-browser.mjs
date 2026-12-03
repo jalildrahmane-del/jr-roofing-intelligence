@@ -146,6 +146,24 @@ try {
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
+    for(const corner of [2,3]){
+      await moveMap.getByRole("button",{name:`Select geographic vertex ${corner+1}`,exact:true}).dispatchEvent("click");
+      const edgeBefore=await geoPreview.locator("li").allTextContents();
+      await geoPreview.getByRole("button",{name:"Fit selected edge",exact:true}).click();
+      const edgeView=await moveMap.evaluate((svg,index)=>{
+        const vertices=svg.querySelector('polygon').getAttribute('points').split(' ').map(pair=>pair.split(',').map(Number));
+        const [x,y,w,h]=svg.getAttribute('viewBox').split(' ').map(Number);
+        const a=vertices[index],b=vertices[(index+1)%vertices.length];
+        return {center:[x+w/2,y+h/2],expected:[(a[0]+b[0])/2,(a[1]+b[1])/2],visible:[a,b].every(p=>p[0]>=x&&p[0]<=x+w&&p[1]>=y&&p[1]<=y+h)};
+      },corner);
+      assert.equal(edgeView.visible,true);
+      edgeView.center.forEach((value,i)=>assert.ok(Math.abs(value-edgeView.expected[i])<1e-9));
+      assert.deepEqual(await geoPreview.locator("li").allTextContents(),edgeBefore);
+      assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),String(corner));
+    }
+    await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
+    assert.equal(await moveMap.getAttribute("viewBox"),"0 0 300 300");
+    await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).click();
     const blockedCorner=moveMap.getByRole("button",{name:"Select geographic vertex 1",exact:true});
     assert.equal(await blockedCorner.getAttribute("aria-disabled"),"true");
