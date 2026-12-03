@@ -185,6 +185,17 @@ try {
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");
     await geoPreview.getByRole("button",{name:"Insert corner on map after selected",exact:true}).click();
+    await geoPreview.getByRole("button",{name:"Insert midpoint after selected",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),5);
+    assert.equal(await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).count(),0);
+    const manualMidpointPoints=await geoPreview.locator("li").allTextContents();
+    await moveMap.dispatchEvent('click',{clientX:1e12,clientY:1e12});
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),manualMidpointPoints);
+    assert.equal(await geoPreview.getByRole("alert").count(),0);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");
+    await geoPreview.getByRole("button",{name:"Insert corner on map after selected",exact:true}).click();
     await moveMap.dispatchEvent('click',{clientX:1e12,clientY:1e12});
     await geoPreview.getByRole("alert").waitFor();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
