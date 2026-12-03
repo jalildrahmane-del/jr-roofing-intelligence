@@ -577,6 +577,19 @@ try {
       };
     });
     try {
+      await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
+      const beforeCancelView=await diagram.getAttribute("viewBox");
+      const beforeCancelPoints=await geoPreview.locator("li").allTextContents();
+      const beforeCancelUndo=await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).isDisabled();
+      await geoInput.setInputFiles({name:"cancelled.geojson",mimeType:"application/json",buffer:Buffer.from(quadGeo)});
+      await geoPreview.getByRole("button",{name:"Cancel geographic import",exact:true}).click();
+      assert.equal(await geoPreview.getByRole("button",{name:"Save geographic roof revision",exact:true}).isDisabled(),false);
+      await page.evaluate(async () => { await window.__releaseGeoRead(); });
+      assert.deepEqual(await geoPreview.locator("li").allTextContents(),beforeCancelPoints);
+      assert.equal(await diagram.getAttribute("viewBox"),beforeCancelView);
+      assert.equal(await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).isDisabled(),beforeCancelUndo);
+      assert.equal(await geoPreview.getByRole("button",{name:"Cancel geographic import",exact:true}).count(),0);
+      assert.equal(await geoPreview.getByRole("alert").count(),0);
       await geoInput.setInputFiles({name:"delayed.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
       assert.equal(await geoPreview.getByRole("button",{name:"Save geographic roof revision",exact:true}).isDisabled(),true);
       await geoPreview.getByText("Reading geographic outline… Save is unavailable until validation finishes.",{exact:true}).waitFor();
