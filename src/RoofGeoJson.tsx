@@ -105,6 +105,11 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [x,y]=outline.split(' ')[Math.min(selectedIndex,points.length-1)].split(',').map(Number);
  setCentre({x,y});setZoom(z=>Math.max(4,z));
  }}>Focus selected corner</button>
+ <button type="button" onClick={()=>{
+ const vertices=outline.split(' ').map(pair=>pair.split(',').map(Number));
+ const index=Math.min(selectedIndex,vertices.length-1),[x,y]=vertices[index],[nx,ny]=vertices[(index+1)%vertices.length];
+ setCentre({x:(x+nx)/2,y:(y+ny)/2});setZoom(Math.max(1,Math.min(8,300/(1.4*Math.max(Math.abs(nx-x),Math.abs(ny-y))))));
+ }}>Fit selected edge</button>
  <button type="button" onClick={fitView}>Fit outline</button>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
  <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&movingCorner){e.preventDefault();setMovingCorner(false);setError('');}}} onClick={e=>{
