@@ -598,7 +598,10 @@ try {
       const beforeCancelPoints=await geoPreview.locator("li").allTextContents();
       const beforeCancelUndo=await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).isDisabled();
       await geoInput.setInputFiles({name:"cancelled.geojson",mimeType:"application/json",buffer:Buffer.from(quadGeo)});
+      const boundaryExportNames=["Download geographic outline SVG","Download geographic distance record","Download geographic measurement record","Download geographic measurements CSV","Download validated GeoJSON outline","Download geographic coordinates CSV"];
+      for(const name of boundaryExportNames)assert.equal(await geoPreview.getByRole("button",{name,exact:true}).isDisabled(),true,`${name} must wait for import validation`);
       await geoPreview.getByRole("button",{name:"Cancel geographic import",exact:true}).click();
+      for(const name of boundaryExportNames)assert.equal(await geoPreview.getByRole("button",{name,exact:true}).isDisabled(),false,`${name} must recover after cancellation`);
       assert.equal(await geoPreview.getByRole("button",{name:"Save geographic roof revision",exact:true}).isDisabled(),false);
       await page.evaluate(async () => { await window.__releaseGeoRead(); });
       assert.deepEqual(await geoPreview.locator("li").allTextContents(),beforeCancelPoints);
@@ -608,12 +611,12 @@ try {
       assert.equal(await geoPreview.getByRole("alert").count(),0);
       await geoInput.setInputFiles({name:"delayed.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
       assert.equal(await geoPreview.getByRole("button",{name:"Save geographic roof revision",exact:true}).isDisabled(),true);
-      await geoPreview.getByText("Reading geographic outline… Save is unavailable until validation finishes.",{exact:true}).waitFor();
+      await geoPreview.getByText("Reading geographic outline… Saving and boundary downloads are unavailable until validation finishes.",{exact:true}).waitFor();
       await geoPreview.getByRole("button",{name:"Clear geographic preview"}).click();
       await page.evaluate(async () => { await window.__releaseGeoRead(); });
       assert.equal(await geoPreview.locator("li").count(),0);
       assert.equal(await geoPreview.getByRole("status").count(),0);
-      assert.equal(await geoPreview.getByText("Reading geographic outline… Save is unavailable until validation finishes.",{exact:true}).count(),0);
+      assert.equal(await geoPreview.getByText("Reading geographic outline… Saving and boundary downloads are unavailable until validation finishes.",{exact:true}).count(),0);
     } finally {
       await page.evaluate(() => { File.prototype.text = window.__originalGeoFileText; delete window.__originalGeoFileText; delete window.__releaseGeoRead; });
     }
@@ -633,7 +636,7 @@ try {
     await geoPreview.getByRole("alert").waitFor();
     assert.equal(await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).isDisabled(),false);
     await geoInput.setInputFiles({name:"same.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
-    await geoPreview.getByText("Reading geographic outline… Save is unavailable until validation finishes.",{exact:true}).waitFor({state:"hidden"});
+    await geoPreview.getByText("Reading geographic outline… Saving and boundary downloads are unavailable until validation finishes.",{exact:true}).waitFor({state:"hidden"});
     assert.equal(await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).isDisabled(),false);
     await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).click();
     assert.equal(await geoPreview.locator("li").count(),4);
