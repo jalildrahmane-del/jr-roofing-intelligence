@@ -1,3 +1,4 @@
+import {geographicOutlineSvg} from '../src/roof-geojson.ts';
 import {geographicBearings} from '../src/roof-geojson.ts';
 import {parseGeographicImport} from '../src/roof-geojson.ts';
 import {geographicMeasurementCsv, insertGeographicMidpoint} from '../src/roof-geojson.ts';
@@ -225,4 +226,16 @@ test('maximum-size measurement export reopens while geometry and envelope limits
  assert.throws(()=>parseGeographicImport(multibyte),/256 KB/);
  record.padding='';record.geometry.coordinates[0].splice(1,0,[-0.398999,51.800001]);
  assert.throws(()=>parseGeographicImport(JSON.stringify(record)),/3–500/);
+});
+
+test('standalone SVG retains validated geometry and explicit preliminary limitations',()=>{
+ const points=parseRoofGeoJson(JSON.stringify(polygon)),svg=geographicOutlineSvg(points);
+ assert.ok(svg.includes(`points="${geographicProjectedOutline(points)}"`));
+ assert.equal((svg.match(/<circle /g)||[]).length,3);
+ const metadata=JSON.parse(svg.match(/<metadata>(.*?)<\/metadata>/)![1]);
+ assert.deepEqual(metadata.geometry,polygon);assert.equal(metadata.status,'preliminary-unverified');
+ assert.ok(svg.includes(geographicArea(points).toFixed(2)));
+ assert.match(svg,/Do not measure from drawing or use for construction/);
+ assert.doesNotMatch(svg,/<script|<image|href=/);
+ assert.throws(()=>geographicOutlineSvg([[0,0],[1,1],[0,1],[1,0]]));
 });
