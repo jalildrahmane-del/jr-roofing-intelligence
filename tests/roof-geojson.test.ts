@@ -1,3 +1,4 @@
+import {geographicCoordinateAt} from '../src/roof-geojson.ts';
 import {geographicOutlineSvg} from '../src/roof-geojson.ts';
 import {geographicBearings} from '../src/roof-geojson.ts';
 import {parseGeographicImport} from '../src/roof-geojson.ts';
@@ -249,4 +250,15 @@ test('SVG edge labels are opt-in and match all current edge distances including 
  assert.match(wide,/text-anchor="start"/);assert.match(wide,/text-anchor="end"/);
  const plainMetadata=geographicOutlineSvg(points).match(/<metadata>(.*?)<\/metadata>/)![1];
  assert.equal(svg.match(/<metadata>(.*?)<\/metadata>/)![1],plainMetadata);
+});
+
+test('map positions invert the local projection without mutating the boundary',()=>{
+ for(const points of [parseRoofGeoJson(JSON.stringify(polygon)),[[10,-35],[10.001,-35],[10.001,-34.999]] as [number,number][]]){
+ const before=JSON.stringify(points);
+ geographicProjectedOutline(points).split(' ').forEach((pair,i)=>{
+ const [x,y]=pair.split(',').map(Number),actual=geographicCoordinateAt(points,x,y);
+ assert.ok(Math.abs(actual[0]-points[i][0])<1e-12);assert.ok(Math.abs(actual[1]-points[i][1])<1e-12);
+ });assert.equal(JSON.stringify(points),before);
+ assert.throws(()=>geographicCoordinateAt(points,NaN,0));assert.throws(()=>geographicCoordinateAt(points,1e12,1e12));
+ }
 });
