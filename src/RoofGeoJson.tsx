@@ -91,8 +91,8 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }}>Undo geographic edit</button><button type="button" disabled={!future.length} onClick={()=>{
  const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setFuture(f=>f.slice(0,-1));setError('');resetView();
  }}>Redo geographic edit</button><div role="group" aria-label="Geographic outline navigation">
- <button type="button" aria-pressed={movingCorner} disabled={coordinateDraftPending||importing||saving} onClick={()=>{setMovingCorner(v=>!v);setError('');}}>{movingCorner?'Cancel map corner move':'Move selected corner on map'}</button>
- {movingCorner&&<p role="status">Click or tap the new position for corner {selectedIndex+1}. The full boundary will be validated; undo restores the previous outline.</p>}
+ <button type="button" aria-pressed={movingCorner} disabled={!movingCorner&&(coordinateDraftPending||importing||saving)} onClick={()=>{setMovingCorner(v=>!v);setError('');}}>{movingCorner?'Cancel map corner move':'Move selected corner on map'}</button>
+ {movingCorner&&<p role="status">Click or tap the new position for corner {selectedIndex+1}. The full boundary will be validated; undo restores the previous outline. Cancel or press Escape while focused on the map to leave move mode.</p>}
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
  <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>
@@ -105,7 +105,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }}>Focus selected corner</button>
  <button type="button" onClick={fitView}>Fit outline</button>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
- <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onClick={e=>{
+ <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&movingCorner){e.preventDefault();setMovingCorner(false);setError('');}}} onClick={e=>{
  if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;
  try {
  const svg=e.currentTarget,matrix=svg.getScreenCTM();if(!matrix)throw Error('Map position is unavailable.');
