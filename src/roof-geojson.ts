@@ -101,10 +101,10 @@ export function geographicArea(points: [number,number][]): number {
 export function geographicMeasurementRecord(points: [number,number][]): string {
  const geometry=JSON.parse(roofGeoJsonExport(points)).geometry;
  return JSON.stringify({format:'jr-geographic-measurements',version:1,status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',
-  methods:{distance:'spherical-haversine',area:'spherical-chamberlain-duquette',earthRadiusMetres:6371008.8},
-  units:{distance:'metres',area:'square-metres'},
-  limitations:'Approximate horizontal footprint and distances only. No slope, elevation, openings or waste allowance. Not adopted into estimate quantities. Independently verify location, geometry and measurements before estimating or construction.',
-  geometry,footprintAreaSquareMetres:geographicArea(points),...geographicDistances(points)},null,2);
+  methods:{bearing:'spherical-initial-true-north',distance:'spherical-haversine',area:'spherical-chamberlain-duquette',earthRadiusMetres:6371008.8},
+  units:{distance:'metres',area:'square-metres',bearing:'degrees-clockwise-from-true-north'},
+  limitations:'Approximate horizontal footprint and distances; initial true-north bearings are not magnetic headings. No slope, elevation, openings or waste allowance. Not adopted into estimate quantities. Independently verify location, geometry and measurements before estimating or construction.',
+  geometry,bearings:geographicBearings(points),footprintAreaSquareMetres:geographicArea(points),...geographicDistances(points)},null,2);
 }
 
 /** North-up local spherical equirectangular preview at the boundary's mid-latitude.
@@ -137,14 +137,14 @@ export function geographicImageFrame(points:[number,number][],bounds:GeographicI
 /** Spreadsheet review export; numeric values retain precision and carry explicit limitations. */
 export function geographicMeasurementCsv(points: [number,number][]): string {
  const valid=parseRoofGeoJson(roofGeoJsonExport(points));
- const distances=geographicDistances(valid);
+ const distances=geographicDistances(valid),bearings=geographicBearings(valid);
  const common=['EPSG:4326','preliminary-unverified',6371008.8,'Horizontal approximation only; no slope elevation openings or waste; not adopted into estimates; independently verify before use'];
- const rows:(string|number)[][]=[['measurement','from_vertex','to_vertex','from_longitude_degrees','from_latitude_degrees','to_longitude_degrees','to_latitude_degrees','value','unit','method','crs','status','earth_radius_metres','limitations']];
+ const rows:(string|number)[][]=[['measurement','from_vertex','to_vertex','from_longitude_degrees','from_latitude_degrees','to_longitude_degrees','to_latitude_degrees','value','unit','method','crs','status','earth_radius_metres','limitations','initial_bearing_degrees_true','bearing_unit','bearing_method']];
  for(const edge of distances.edges){
-  rows.push(['edge',edge.from,edge.to,...valid[edge.from-1],...valid[edge.to-1],edge.metres,'m','spherical-haversine',...common]);
+  rows.push(['edge',edge.from,edge.to,...valid[edge.from-1],...valid[edge.to-1],edge.metres,'m','spherical-haversine',...common,bearings[edge.from-1].degrees,'degrees-clockwise-from-true-north','spherical-initial-true-north']);
  }
- rows.push(['perimeter','','','','','','',distances.perimeterMetres,'m','spherical-haversine',...common]);
- rows.push(['footprint_area','','','','','','',geographicArea(valid),'m2','spherical-chamberlain-duquette',...common]);
+ rows.push(['perimeter','','','','','','',distances.perimeterMetres,'m','spherical-haversine',...common,'','','']);
+ rows.push(['footprint_area','','','','','','',geographicArea(valid),'m2','spherical-chamberlain-duquette',...common,'','','']);
  return rows.map(row=>row.join(',')).join('\r\n')+'\r\n';
 }
 

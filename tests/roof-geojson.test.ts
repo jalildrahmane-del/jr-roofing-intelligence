@@ -105,7 +105,9 @@ test('measurement record keeps full precision area, distances and validated geom
  assert.equal(record.footprintAreaSquareMetres,geographicArea(points));
  assert.deepEqual(record.edges,geographicDistances(points).edges);
  assert.equal(record.perimeterMetres,geographicDistances(points).perimeterMetres);
- assert.deepEqual(record.units,{distance:'metres',area:'square-metres'});
+ assert.deepEqual(record.units,{distance:'metres',area:'square-metres',bearing:'degrees-clockwise-from-true-north'});
+ assert.deepEqual(record.bearings,geographicBearings(points));
+ assert.equal(record.methods.bearing,'spherical-initial-true-north');
  assert.equal(record.methods.earthRadiusMetres,6371008.8);
  assert.match(record.limitations,/Not adopted into estimate quantities/);
  const edited:[number,number][]=points.map(p=>[...p]);edited[0][0]-=0.0001;
@@ -148,15 +150,20 @@ test('measurement CSV retains edge coordinates, numeric precision and preliminar
  const csv=geographicMeasurementCsv(points);
  const rows=csv.trimEnd().split('\r\n').map(row=>row.split(','));
  assert.equal(rows.length,7);
- assert.ok(rows.every(row=>row.length===14));
+ assert.ok(rows.every(row=>row.length===17));
  const record=JSON.parse(geographicMeasurementRecord(points));
  record.edges.forEach((edge:any,i:number)=>{
   assert.deepEqual(rows[i+1].slice(0,7),['edge',String(edge.from),String(edge.to),...points[edge.from-1].map(String),...points[edge.to-1].map(String)]);
   assert.equal(Number(rows[i+1][7]),edge.metres);
+  assert.equal(Number(rows[i+1][14]),record.bearings[i].degrees);
+  assert.equal(rows[i+1][15],record.units.bearing);
+  assert.equal(rows[i+1][16],record.methods.bearing);
  });
  assert.equal(Number(rows[5][7]),record.perimeterMetres);
  assert.equal(Number(rows[6][7]),record.footprintAreaSquareMetres);
  assert.equal(rows[6][8],'m2');
+ assert.deepEqual(rows[0].slice(14),['initial_bearing_degrees_true','bearing_unit','bearing_method']);
+ assert.deepEqual(rows[5].slice(14),['','','']);assert.deepEqual(rows[6].slice(14),['','','']);
  for(const row of rows.slice(1)){
   assert.equal(row[10],'EPSG:4326');assert.equal(row[11],'preliminary-unverified');
   assert.equal(row[12],'6371008.8');assert.match(row[13],/not adopted into estimates/);
