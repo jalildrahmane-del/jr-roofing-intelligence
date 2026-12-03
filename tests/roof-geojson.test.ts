@@ -192,7 +192,7 @@ test('review record import trusts only validated boundary geometry',()=>{
  assert.deepEqual(parseGeographicImport(JSON.stringify(record)),points);
  assert.deepEqual(parseGeographicImport(JSON.stringify(polygon)),points);
  for(const patch of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{geometry:{type:'Point',coordinates:[0,0]}}])assert.throws(()=>parseGeographicImport(JSON.stringify({...record,...patch})));
- assert.throws(()=>parseGeographicImport(' '.repeat(100001)),/100 KB/);
+ assert.throws(()=>parseGeographicImport(' '.repeat(256001)),/256 KB/);
 });
 
 test('initial geographic bearings follow true north, edge direction and closure',()=>{
@@ -207,4 +207,22 @@ test('initial geographic bearings follow true north, edge direction and closure'
  assert.equal(JSON.stringify(points),before);
  assert.throws(()=>geographicBearings([]));
  assert.throws(()=>geographicBearings([[0,0],[1,1],[0,1],[1,0]]));
+});
+
+test('maximum-size measurement export reopens while geometry and envelope limits remain bounded',()=>{
+ const points:[number,number][]=Array.from({length:500},(_,i)=>[-0.4+0.001*Math.cos(i*2*Math.PI/500),51.8+0.001*Math.sin(i*2*Math.PI/500)]);
+ const text=geographicMeasurementRecord(points);
+ assert.ok(new TextEncoder().encode(text).byteLength>100000);
+ assert.deepEqual(parseGeographicImport(text),points);
+ const raw=JSON.stringify(polygon)+' '.repeat(100000);
+ assert.throws(()=>parseGeographicImport(raw),/100 KB/);
+ const record=JSON.parse(text);record.padding='x'.repeat(256000);
+ assert.throws(()=>parseGeographicImport(JSON.stringify(record)),/256 KB/);
+ record.padding='é'.repeat(100000);
+ const multibyte=JSON.stringify(record);
+ assert.ok(multibyte.length<256000);
+ assert.ok(new TextEncoder().encode(multibyte).byteLength>256000);
+ assert.throws(()=>parseGeographicImport(multibyte),/256 KB/);
+ record.padding='';record.geometry.coordinates[0].splice(1,0,[-0.398999,51.800001]);
+ assert.throws(()=>parseGeographicImport(JSON.stringify(record)),/3–500/);
 });

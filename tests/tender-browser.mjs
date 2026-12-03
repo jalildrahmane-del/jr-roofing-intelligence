@@ -131,7 +131,8 @@ try {
   for(const width of [1440,390]) {
     await page.setViewportSize({width,height:1000});
     const quadGeo=JSON.stringify({type:"Polygon",coordinates:[[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.801],[-0.4,51.8]]]});
-    const reviewImport={format:"jr-geographic-measurements",version:1,status:"preliminary-unverified",crs:"EPSG:4326",coordinateOrder:"longitude,latitude",geometry:JSON.parse(quadGeo),footprintAreaSquareMetres:999999,perimeterMetres:-1,edges:[]};
+    const reviewImport={format:"jr-geographic-measurements",version:1,status:"preliminary-unverified",crs:"EPSG:4326",coordinateOrder:"longitude,latitude",geometry:JSON.parse(quadGeo),footprintAreaSquareMetres:999999,perimeterMetres:-1,edges:[],ignoredReviewNotes:"x".repeat(100000)};
+    assert.ok(Buffer.byteLength(JSON.stringify(reviewImport))>100000);
     await geoInput.setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(reviewImport))});
 
     await geoPreview.getByRole("status").waitFor();
