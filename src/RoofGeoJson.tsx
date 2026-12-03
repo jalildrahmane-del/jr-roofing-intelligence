@@ -52,9 +52,9 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <label>Roof GeoJSON file<input type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={async e=>{
  const file=e.target.files?.[0];e.target.value="";if(!file)return;
  const generation=++request.current;setImporting(true);setError('');
- try {if(file.size>MAX_GEOGRAPHIC_IMPORT_BYTES)throw Error('Geographic import must be at most 256 KB.');const parsed=parseGeographicImport(await file.text());if(generation===request.current){applyImport(parsed);}}catch(err){if(generation===request.current)setError((err as Error).message);}finally{if(generation===request.current)setImporting(false);}
+ try {if(file.size>MAX_GEOGRAPHIC_IMPORT_BYTES)throw Error('Geographic import must be at most 256 KB.');const text=await file.text();if(generation!==request.current)return;const parsed=parseGeographicImport(text);applyImport(parsed);}catch(err){if(generation===request.current)setError((err as Error).message);}finally{if(generation===request.current)setImporting(false);}
  }}/></label>
- {importing && <p aria-live="polite">Reading geographic outline… Save is unavailable until validation finishes.</p>}
+ {importing && <><p aria-live="polite">Reading geographic outline… Save is unavailable until validation finishes.</p><button type="button" onClick={()=>{request.current++;setImporting(false);}}>Cancel geographic import</button></>}
  {onSave && <button type="button" disabled={saving || importing || !points} onClick={async()=>{if(!points)return;setSaving(true);setError('');try{await onSave(roofGeoJsonExport(points));}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>{saving?'Saving geographic outline…':'Save geographic roof revision'}</button>}
  {onSave && saved != null && <button type="button" disabled={saving} onClick={async()=>{setSaving(true);setError('');try{await onSave(null);}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>Remove saved geographic outline</button>}
  {error&&<p role="alert">{error}</p>}
