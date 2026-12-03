@@ -149,8 +149,8 @@ try {
     await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).click();
     const draftBeforeMove=await geoPreview.getByLabel("Vertex longitude",{exact:true}).inputValue();
     await geoPreview.getByLabel("Vertex longitude",{exact:true}).fill("-0.3989");
-    assert.equal(await geoPreview.getByRole("button",{name:"Cancel map corner move",exact:true}).isDisabled(),false);
-    await geoPreview.getByRole("button",{name:"Cancel map corner move",exact:true}).click();
+    assert.equal(await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).isDisabled(),false);
+    await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).click();
     assert.equal(await geoPreview.getByLabel("Vertex longitude",{exact:true}).inputValue(),"-0.3989");
     assert.equal(await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).isDisabled(),true);
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
@@ -164,7 +164,7 @@ try {
     await moveMap.dispatchEvent('click',{clientX:1e12,clientY:1e12});
     await geoPreview.getByRole("alert").waitFor();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
-    await geoPreview.getByRole("button",{name:"Cancel map corner move",exact:true}).click();
+    await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).click();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).click();
     await moveMap.scrollIntoViewIfNeeded();
@@ -183,6 +183,26 @@ try {
     assert.equal(await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).getAttribute('aria-pressed'),'false');
     await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");
+    await geoPreview.getByRole("button",{name:"Insert corner on map after selected",exact:true}).click();
+    await moveMap.dispatchEvent('click',{clientX:1e12,clientY:1e12});
+    await geoPreview.getByRole("alert").waitFor();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await moveMap.scrollIntoViewIfNeeded();
+    const insertTarget=await moveMap.evaluate(svg=>{
+      const vertices=svg.querySelector('polygon').getAttribute('points').split(' ').map(v=>v.split(',').map(Number));
+      const p=svg.createSVGPoint();p.x=(vertices[3][0]+vertices[0][0])/2-5;p.y=(vertices[3][1]+vertices[0][1])/2;const client=p.matrixTransform(svg.getScreenCTM());return {x:client.x,y:client.y};
+    });
+    await page.mouse.click(insertTarget.x,insertTarget.y);
+    assert.equal(await geoPreview.locator("li").count(),5);
+    assert.deepEqual((await geoPreview.locator("li").allTextContents()).slice(0,4),moveOriginal);
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"4");
+    assert.equal(await moveMap.getByRole("button",{name:"Select geographic vertex 5",exact:true}).getAttribute("aria-pressed"),"true");
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await geoPreview.getByRole("button",{name:"Redo geographic edit",exact:true}).click();
+    assert.equal(await geoPreview.locator("li").count(),5);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     await geoPreview.getByText("Edit geographic vertex",{exact:true}).click();
     await geoPreview.getByLabel("Geographic vertex",{exact:true}).selectOption("1");
     await geoPreview.getByRole("button",{name:"Remove geographic vertex",exact:true}).click();
