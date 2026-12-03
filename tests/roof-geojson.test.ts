@@ -1,3 +1,4 @@
+import {geographicBearings} from '../src/roof-geojson.ts';
 import {parseGeographicImport} from '../src/roof-geojson.ts';
 import {geographicMeasurementCsv, insertGeographicMidpoint} from '../src/roof-geojson.ts';
 import test from 'node:test';import assert from 'node:assert/strict';import {parseRoofGeoJson, roofGeoJsonExport, geographicOutline, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicProjectedOutline, geographicImageFrame} from '../src/roof-geojson.ts';
@@ -185,4 +186,18 @@ test('review record import trusts only validated boundary geometry',()=>{
  assert.deepEqual(parseGeographicImport(JSON.stringify(polygon)),points);
  for(const patch of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{geometry:{type:'Point',coordinates:[0,0]}}])assert.throws(()=>parseGeographicImport(JSON.stringify({...record,...patch})));
  assert.throws(()=>parseGeographicImport(' '.repeat(100001)),/100 KB/);
+});
+
+test('initial geographic bearings follow true north, edge direction and closure',()=>{
+ const points:[number,number][]=[[0,0],[0.01,0],[0.01,0.01],[0,0.01]];
+ const before=JSON.stringify(points),edges=geographicBearings(points);
+ assert.deepEqual(edges.map(e=>[e.from,e.to]),[[1,2],[2,3],[3,4],[4,1]]);
+ [90,0,270,180].forEach((value,i)=>assert.ok(Math.abs(edges[i].degrees-value)<0.001));
+ const reversed=geographicBearings([...points].reverse());
+ [90,180,270,0].forEach((value,i)=>assert.ok(Math.abs(reversed[i].degrees-value)<0.001));
+ const west=geographicBearings([[0,0],[-0.01,0.01],[-0.01,0]])[0].degrees;
+ assert.ok(west>314.99&&west<315.01);
+ assert.equal(JSON.stringify(points),before);
+ assert.throws(()=>geographicBearings([]));
+ assert.throws(()=>geographicBearings([[0,0],[1,1],[0,1],[1,0]]));
 });
