@@ -170,3 +170,24 @@ export function parseGeographicImport(text:string):[number,number][] {
  }
  return parseRoofGeoJson(text);
 }
+
+/** Standalone review illustration with numeric-only geometry; no imagery or approval claims. */
+export function geographicOutlineSvg(points:[number,number][]):string {
+ const valid=parseRoofGeoJson(roofGeoJsonExport(points));
+ const outline=geographicProjectedOutline(valid),distances=geographicDistances(valid);
+ const labels=outline.split(' ').map((coordinate,i)=>{
+  const [x,y]=coordinate.split(',').map(Number);
+  return `<circle cx="${x}" cy="${y}" r="2" fill="#304b6b"/><text x="${x+4}" y="${y-4}" font-size="7">${i+1}</text>`;
+ }).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="720" viewBox="0 0 300 360" role="img" aria-labelledby="title description">
+<title id="title">Preliminary geographic roof boundary</title>
+<desc id="description">North-up local projected outline. Unverified horizontal measurements; no imagery. Do not measure from this drawing or use it for construction.</desc>
+<metadata>${JSON.stringify({status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',geometry:JSON.parse(roofGeoJsonExport(valid)).geometry})}</metadata>
+<rect width="300" height="360" fill="white"/>
+<g fill="#172c42" font-family="sans-serif"><polygon points="${outline}" fill="#d6e6f2" stroke="#304b6b" stroke-width="1"/>${labels}
+<text x="285" y="12" font-size="8">N ↑</text>
+<text x="10" y="305" font-size="9">Preliminary geographic roof boundary</text>
+<text x="10" y="319" font-size="7">Horizontal footprint: ~${geographicArea(valid).toFixed(2)} m² · Perimeter: ~${distances.perimeterMetres.toFixed(2)} m</text>
+<text x="10" y="332" font-size="7">North-up local projection. No slope, openings or waste allowance.</text>
+<text x="10" y="345" font-size="7">Unverified. Do not measure from drawing or use for construction.</text></g></svg>`;
+}
