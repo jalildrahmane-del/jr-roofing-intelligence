@@ -494,12 +494,19 @@ try {
     assert.equal(measurementRows.length,measurementRecord.edges.length+3);
     measurementRecord.edges.forEach((edge,i)=>{
       assert.equal(Number(measurementRows[i+1][7]),edge.metres);
+      assert.equal(Number(measurementRows[i+1][14]),measurementRecord.bearings[i].degrees);
+      assert.equal(measurementRows[i+1][15],"degrees-clockwise-from-true-north");
+      assert.equal(measurementRows[i+1][16],"spherical-initial-true-north");
+
       assert.deepEqual(measurementRows[i+1].slice(3,5).map(Number),measurementRecord.geometry.coordinates[0][i]);
       assert.equal(measurementRows[i+1][11],"preliminary-unverified");
     });
     assert.equal(Number(measurementRows.at(-2)[7]),measurementRecord.perimeterMetres);
     assert.equal(Number(measurementRows.at(-1)[7]),measurementRecord.footprintAreaSquareMetres);
     const distancePanel=geoPreview.getByRole("region",{name:"Preliminary geographic distances"});
+    assert.deepEqual(measurementRecord.bearings.map(b=>[b.from,b.to]),[[1,2],[2,3],[3,1]]);
+    assert.deepEqual(await distancePanel.locator("tbody tr td:nth-child(3)").allTextContents(),measurementRecord.bearings.map(b=>((Math.round(b.degrees*10)%3600)/10).toFixed(1)));
+
     assert.equal(await distancePanel.locator("tbody tr").count(),3);
     assert.ok((await distancePanel.textContent()).includes("Approximate perimeter:"));
     const distanceDownloadPending=page.waitForEvent("download");
