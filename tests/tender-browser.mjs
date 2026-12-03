@@ -139,6 +139,9 @@ try {
     assert.notEqual(Number(await geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").textContent()),999999);
     assert.equal(await geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr").count(),4);
 
+    const bearingRows=geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr");
+    assert.deepEqual(await bearingRows.locator("td:nth-child(3)").allTextContents(),["90.0","0.0","270.0","180.0"]);
+    await geoPreview.getByText(/Initial spherical bearings run clockwise from true north/).waitFor();
     await geoPreview.getByText("Edit geographic vertex",{exact:true}).click();
     await geoPreview.getByLabel("Geographic vertex",{exact:true}).selectOption("1");
     await geoPreview.getByRole("button",{name:"Remove geographic vertex",exact:true}).click();
