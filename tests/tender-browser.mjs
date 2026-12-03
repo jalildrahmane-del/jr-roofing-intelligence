@@ -519,15 +519,19 @@ try {
     assert.deepEqual(distanceRecord.geometry.coordinates[0][0],[-0.4001,51.8]);
     assert.equal(distanceRecord.edges.length,3);
     assert.equal(distanceRecord.perimeterMetres,distanceRecord.edges.reduce((sum,e)=>sum+e.metres,0));
+    await geoPreview.getByLabel("Show preliminary edge lengths",{exact:true}).check();
     const svgPending=page.waitForEvent("download");
     await geoPreview.getByRole("button",{name:"Download geographic outline SVG",exact:true}).click();
     const svgDownload=await svgPending;
     assert.equal(svgDownload.suggestedFilename(),"preliminary-geographic-outline.svg");
     const svgData=await page.evaluate(text=>{
       const doc=new DOMParser().parseFromString(text,'image/svg+xml');
-      return {errors:doc.querySelectorAll('parsererror').length,points:doc.querySelector('polygon')?.getAttribute('points'),corners:doc.querySelectorAll('circle').length,metadata:JSON.parse(doc.querySelector('metadata').textContent),text:doc.documentElement.textContent};
+      return {edgeLabels:Array.from(doc.querySelectorAll('g[aria-label="Preliminary edge length labels"] text')).map(el=>el.textContent),errors:doc.querySelectorAll('parsererror').length,points:doc.querySelector('polygon')?.getAttribute('points'),corners:doc.querySelectorAll('circle').length,metadata:JSON.parse(doc.querySelector('metadata').textContent),text:doc.documentElement.textContent};
     },readFileSync(await svgDownload.path(),"utf8"));
     assert.equal(svgData.errors,0);assert.equal(svgData.corners,3);
+    assert.deepEqual(svgData.edgeLabels,measurementRecord.edges.map(edge=>`${edge.from}→${edge.to}: ~${edge.metres.toFixed(2)} m`));
+    assert.deepEqual(svgData.edgeLabels,await diagram.locator('g[aria-label="Preliminary edge length labels"] text').allTextContents());
+    await geoPreview.getByLabel("Show preliminary edge lengths",{exact:true}).uncheck();
     assert.equal(svgData.points,await diagram.locator("polygon").getAttribute("points"));
     assert.deepEqual(svgData.metadata.geometry,measurementRecord.geometry);
     assert.match(svgData.text,/Unverified. Do not measure from drawing/);
