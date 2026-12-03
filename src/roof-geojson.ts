@@ -158,9 +158,11 @@ export function insertGeographicMidpoint(points:[number,number][],index:number):
  return parseRoofGeoJson(roofGeoJsonExport([...valid.slice(0,index+1),midpoint,...valid.slice(index+1)]));
 }
 
+export const MAX_GEOGRAPHIC_IMPORT_BYTES=256000;
+
 /** Reopen exported review geometry without trusting saved measurements or approval claims. */
 export function parseGeographicImport(text:string):[number,number][] {
- if(text.length>100000||new TextEncoder().encode(text).byteLength>100000)throw Error('Geographic import must be at most 100 KB.');
+ if(text.length>MAX_GEOGRAPHIC_IMPORT_BYTES||new TextEncoder().encode(text).byteLength>MAX_GEOGRAPHIC_IMPORT_BYTES)throw Error('Geographic import must be at most 256 KB.');
  const input=JSON.parse(text);
  if(input?.format==='jr-geographic-measurements'){
   if(input.version!==1||input.crs!=='EPSG:4326'||input.coordinateOrder!=='longitude,latitude'||input.status!=='preliminary-unverified')throw Error('Select a version 1 preliminary WGS84 geographic measurement record.');
