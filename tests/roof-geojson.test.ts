@@ -239,3 +239,14 @@ test('standalone SVG retains validated geometry and explicit preliminary limitat
  assert.doesNotMatch(svg,/<script|<image|href=/);
  assert.throws(()=>geographicOutlineSvg([[0,0],[1,1],[0,1],[1,0]]));
 });
+
+test('SVG edge labels are opt-in and match all current edge distances including closure',()=>{
+ const points=parseRoofGeoJson(JSON.stringify(polygon));
+ assert.doesNotMatch(geographicOutlineSvg(points),/Preliminary edge length labels/);
+ const svg=geographicOutlineSvg(points,{showEdgeLengths:true});
+ for(const edge of geographicDistances(points).edges)assert.ok(svg.includes(`${edge.from}→${edge.to}: ~${edge.metres.toFixed(2)} m`));
+ const wide=geographicOutlineSvg([[0,0],[0.01,0],[0.01,0.001],[0,0.001]],{showEdgeLengths:true});
+ assert.match(wide,/text-anchor="start"/);assert.match(wide,/text-anchor="end"/);
+ const plainMetadata=geographicOutlineSvg(points).match(/<metadata>(.*?)<\/metadata>/)![1];
+ assert.equal(svg.match(/<metadata>(.*?)<\/metadata>/)![1],plainMetadata);
+});
