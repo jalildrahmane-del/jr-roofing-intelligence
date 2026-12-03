@@ -144,6 +144,7 @@ try {
     assert.deepEqual(await bearingRows.locator("td:nth-child(3)").allTextContents(),["90.0","0.0","270.0","180.0"]);
     await geoPreview.getByText(/Initial spherical bearings run clockwise from true north/).waitFor();
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
+    await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
     await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).click();
     await moveMap.dispatchEvent('click',{clientX:1e12,clientY:1e12});
@@ -154,12 +155,17 @@ try {
     await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).click();
     await moveMap.scrollIntoViewIfNeeded();
     const moveTarget=await moveMap.evaluate(svg=>{
-      const [x,y]=svg.querySelector('polygon').getAttribute('points').split(' ')[0].split(',').map(Number);
-      const p=svg.createSVGPoint();p.x=x-5;p.y=y-5;const client=p.matrixTransform(svg.getScreenCTM());return {x:client.x,y:client.y};
+      const [x,y]=svg.querySelector('polygon').getAttribute('points').split(' ')[2].split(',').map(Number);
+      const p=svg.createSVGPoint();p.x=x-5;p.y=y+5;const client=p.matrixTransform(svg.getScreenCTM());return {x:client.x,y:client.y};
     });
     await page.mouse.click(moveTarget.x,moveTarget.y);
     assert.notDeepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     assert.equal(await geoPreview.locator("li").count(),4);
+    assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
+    assert.equal(await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).getAttribute("aria-pressed"),"true");
+    const movedCoordinates=(await geoPreview.locator("li").nth(2).textContent()).split(', ').map(Number);
+    assert.deepEqual([Number(await geoPreview.getByLabel("Vertex longitude",{exact:true}).inputValue()),Number(await geoPreview.getByLabel("Vertex latitude",{exact:true}).inputValue())],movedCoordinates);
+    assert.equal(await geoPreview.locator('details').filter({has:page.getByText("Edit geographic vertex",{exact:true})}).evaluate(el=>el.open),true);
     assert.equal(await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).getAttribute('aria-pressed'),'false');
     await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
