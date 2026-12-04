@@ -150,6 +150,9 @@ try {
       const edgeButton=geoPreview.getByRole("button",{name:`Select roof edge ${corner+1} to ${(corner+1)%4+1}`,exact:true});
       await edgeButton.press("Enter");
       assert.equal(await edgeButton.getAttribute("aria-pressed"),"true");
+      const [edgeLabel,length,bearing]=await edgeButton.locator("xpath=ancestor::tr").getByRole("cell").allTextContents();
+      assert.equal(await geoPreview.getByText(/^Selected edge:/).textContent(),
+        `Selected edge: ${edgeLabel}. Approximate horizontal length: ${length} m. Initial bearing: ${bearing}° true.`);
       const edgeBefore=await geoPreview.locator("li").allTextContents();
       await geoPreview.getByRole("button",{name:"Fit selected edge",exact:true}).click();
       const edgeView=await moveMap.evaluate((svg,index)=>{
