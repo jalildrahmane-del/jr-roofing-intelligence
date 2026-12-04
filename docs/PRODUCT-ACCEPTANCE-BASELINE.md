@@ -149,3 +149,5 @@ Rectangular-opening calculator uses measured roof-plane length × width × whole
 Rectangular openings can be added in groups with different dimensions. Add combines the group with the current deduction, rejects totals above the gross roof surface and clears the dimension inputs after applying. Replace remains available. Desktop/mobile tests cover accumulation, over-limit totals and duplicate-click protection.
 
 Opening calculator corrections: Undo last calculated opening deduction restores the previous field after either Add or Replace. Manually editing the total clears undo, preventing it from overwriting that edit. Desktop/mobile tests cover undo after adding a group and invalidation after manual entry.
+
+Opening-area calculator supports circular groups using roof-plane diameter and count. Shape changes discard previous dimensions; circular groups can be added to rectangular deductions and undone. Desktop/mobile checks verify the circle calculation and undo. No automatic opening detection or estimate adoption.
