@@ -135,3 +135,5 @@ Pitch review round trip: reopen a version 1 preliminary WGS84 pitch preview reco
 Pitch preview accepts rise over 12 horizontal units (e.g. 6:12 is 50% grade). The download preserves the selected unit and entered rise. Unit and desktop/mobile browser checks cover conversion and unit switching; the result remains preliminary and separate from estimating.
 
 Pitch assumptions reset when a different boundary is imported, a saved boundary is restored, or an edit is undone/redone. This prevents the previous roof’s pitch from silently producing a downloadable quantity for a different outline. Direct corner adjustments retain the assumption and recalculate the preview. Desktop/mobile browser checks cover replacement and undo.
+
+Optional net roof surface preview subtracts the user-entered total roof-plane opening area from the gross single-pitch surface. Invalid deductions are rejected. No opening geometry, waste adjustment, export, estimate adoption or approval is implied. Desktop/mobile browser checks cover a valid deduction and a deduction above gross area.

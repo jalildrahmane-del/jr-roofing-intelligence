@@ -194,6 +194,7 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
 
 function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:number;points:[number,number][];importing:boolean}) {
  const [pitch,setPitch]=useState('');
+ const [openings,setOpenings]=useState('');
  const [unit,setUnit]=useState<GeographicPitchUnit>('degrees');
  let result:number|null=null;
  let invalid=false;
@@ -201,6 +202,8 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   try {result=geographicAssumedPitchArea(horizontalArea,unit,Number(pitch));}
   catch {invalid=true;}
  }
+ const openingArea=Number(openings);
+ const invalidOpenings=result!==null&&openings!==''&&(!Number.isFinite(openingArea)||openingArea<0||openingArea>result);
  return <fieldset>
   <legend>Optional single-pitch preview</legend>
   <label>Pitch input unit <select value={unit} onChange={e=>{setUnit(e.target.value==='rise-per-12'?'rise-per-12':e.target.value==='percent'?'percent':'degrees');setPitch('');}}>
@@ -210,6 +213,11 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   {unit==='percent'&&<p>Percentage grade is rise divided by horizontal run × 100. A 1 m rise over 1 m of run is 100%.</p>}
   {invalid&&<p role="alert">{unit==='degrees'?'Enter a pitch from 0 to less than 90 degrees.':unit==='percent'?'Enter a non-negative percentage grade within the calculation range.':'Enter a non-negative rise within the calculation range.'}</p>}
   <p aria-live="polite">{result!==null&&<>Approximate pitched surface: <strong>{result.toFixed(2)}</strong> m²</>}</p>
+  {result!==null&&<>
+   <label>Total opening area measured on the roof surface (m²) <input type="number" min="0" step="any" value={openings} onChange={e=>setOpenings(e.target.value)} aria-invalid={invalidOpenings}/></label>
+   {invalidOpenings?<p role="alert">Opening area must be between zero and the gross pitched surface area.</p>:openings!==''&&<p aria-live="polite">Approximate net surface after openings: <strong>{(result-openingArea).toFixed(2)}</strong> m²</p>}
+   <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is not saved or included in the download or estimate.</p>
+  </>}
   <button type="button" disabled={importing||result===null} onClick={()=>{
    if(importing||result===null)return;
    const record=geographicPitchPreviewRecord(points,unit,Number(pitch));
