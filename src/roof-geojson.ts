@@ -231,3 +231,19 @@ export function geographicSingleGradeArea(horizontalAreaM2:number,gradePercent:n
  if(!Number.isFinite(area))throw new Error('The calculated surface area is out of range.');
  return area;
 }
+
+export function geographicPitchPreviewRecord(points:[number,number][],unit:'degrees'|'percent',value:number) {
+ const outline=roofGeoJsonExport(points);
+ const validated=parseRoofGeoJson(outline);
+ const horizontalAreaM2=geographicArea(validated);
+ const grossSurfaceAreaM2=unit==='degrees'
+  ? geographicSinglePitchArea(horizontalAreaM2,value)
+  : geographicSingleGradeArea(horizontalAreaM2,value);
+ return {
+  format:'jr-geographic-pitch-preview',version:1,status:'preliminary-unverified',
+  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(outline),
+  assumedPitch:{unit,value},horizontalAreaM2,grossSurfaceAreaM2,
+  method:'Spherical horizontal footprint adjusted for one uniform pitch.',
+  limitations:['User-supplied pitch; no independent verification.','Gross area excludes openings and waste.','Not approved for estimating or construction.'],
+ };
+}
