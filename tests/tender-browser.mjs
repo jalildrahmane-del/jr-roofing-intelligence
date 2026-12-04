@@ -172,6 +172,15 @@ try {
     await pitchUnit.selectOption("degrees");
     assert.equal(await pitchInput.inputValue(),"");
     assert.equal(await pitchPreview.getByRole("alert").count(),0);
+    const pitchBoundaryBefore=await geoPreview.locator("li").allTextContents();
+    const pasteBoundary=geoPreview.getByText("Paste GeoJSON boundary",{exact:true});
+    await pasteBoundary.click();
+    await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).fill(JSON.stringify({...pitchRecord,assumedPitch:{unit:"degrees",value:45},grossSurfaceAreaM2:99999}));
+    await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).click();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),pitchBoundaryBefore);
+    assert.equal(await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).inputValue(),"");
+    assert.equal(await pitchInput.inputValue(),"");
+    await pasteBoundary.click();
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();

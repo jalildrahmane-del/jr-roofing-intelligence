@@ -164,6 +164,10 @@ export const MAX_GEOGRAPHIC_IMPORT_BYTES=256000;
 export function parseGeographicImport(text:string):[number,number][] {
  if(text.length>MAX_GEOGRAPHIC_IMPORT_BYTES||new TextEncoder().encode(text).byteLength>MAX_GEOGRAPHIC_IMPORT_BYTES)throw Error('Geographic import must be at most 256 KB.');
  const input=JSON.parse(text);
+ if(input?.format==='jr-geographic-pitch-preview'){
+  if(input.version!==1||input.crs!=='EPSG:4326'||input.coordinateOrder!=='longitude,latitude'||input.status!=='preliminary-unverified')throw Error('Select a version 1 preliminary WGS84 pitch preview record.');
+  return parseRoofGeoJson(JSON.stringify(input.boundary));
+ }
  if(input?.format==='jr-geographic-measurements'){
   if(input.version!==1||input.crs!=='EPSG:4326'||input.coordinateOrder!=='longitude,latitude'||input.status!=='preliminary-unverified')throw Error('Select a version 1 preliminary WGS84 geographic measurement record.');
   return parseRoofGeoJson(JSON.stringify(input.geometry));
