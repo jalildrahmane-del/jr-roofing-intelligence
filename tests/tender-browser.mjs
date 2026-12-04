@@ -149,6 +149,14 @@ try {
     const horizontal=Number(await geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").first().textContent());
     const pitched=Number(await pitchPreview.locator("strong").textContent());
     assert.ok(Math.abs(pitched-2*horizontal)<0.02);
+    const openings=pitchPreview.getByLabel("Total opening area measured on the roof surface (m²)");
+    await openings.fill("10");
+    assert.equal(await pitchPreview.getByText(/Approximate net surface after openings:/).locator("strong").textContent(),(pitched-10).toFixed(2));
+    await openings.fill(String(pitched+10));
+    assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    assert.equal(await pitchPreview.getByText(/Approximate net surface after openings:/).count(),0);
+    await openings.fill("");
+
     await pitchInput.fill("90");
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
     assert.equal(await pitchPreview.locator("strong").count(),0);
