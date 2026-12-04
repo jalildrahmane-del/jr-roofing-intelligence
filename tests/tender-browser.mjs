@@ -173,6 +173,17 @@ try {
     assert.equal(await openings.inputValue(),"10");
     assert.equal(await openingLength.inputValue(),"");
     assert.equal(await addOpeningArea.isDisabled(),true);
+    const undoOpening=pitchPreview.getByRole("button",{name:"Undo last calculated opening deduction"});
+    await undoOpening.click();
+    assert.equal(await openings.inputValue(),"9");
+    assert.equal(await undoOpening.count(),0);
+    await openingLength.fill("1");
+    await openingWidth.fill("1");
+    await addOpeningArea.click();
+    assert.equal(await openings.inputValue(),"10");
+    await openings.fill("11");
+    assert.equal(await undoOpening.count(),0);
+    await openings.fill("10");
     await pitchPreview.getByText("Calculate area for matching rectangular openings",{exact:true}).click();
     assert.equal(await pitchPreview.getByText(/Approximate net surface after openings:/).locator("strong").textContent(),(pitched-10).toFixed(2));
     const waste=pitchPreview.getByLabel("Optional waste allowance (%)");

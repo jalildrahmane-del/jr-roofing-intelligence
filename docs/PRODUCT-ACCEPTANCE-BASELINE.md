@@ -147,3 +147,5 @@ Pitch review downloads preserve optional waste percentage and adjusted area; the
 Rectangular-opening calculator uses measured roof-plane length × width × whole count. Applying the result replaces the current opening deduction; invalid totals cannot be applied. Desktop/mobile tender checks exercise fractional-count rejection, correct calculation and updated net area. No estimating adoption or persisted opening geometry.
 
 Rectangular openings can be added in groups with different dimensions. Add combines the group with the current deduction, rejects totals above the gross roof surface and clears the dimension inputs after applying. Replace remains available. Desktop/mobile tests cover accumulation, over-limit totals and duplicate-click protection.
+
+Opening calculator corrections: Undo last calculated opening deduction restores the previous field after either Add or Replace. Manually editing the total clears undo, preventing it from overwriting that edit. Desktop/mobile tests cover undo after adding a group and invalidation after manual entry.
