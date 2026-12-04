@@ -216,11 +216,11 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   {result!==null&&<>
    <label>Total opening area measured on the roof surface (m²) <input type="number" min="0" step="any" value={openings} onChange={e=>setOpenings(e.target.value)} aria-invalid={invalidOpenings}/></label>
    {invalidOpenings?<p role="alert">Opening area must be between zero and the gross pitched surface area.</p>:openings!==''&&<p aria-live="polite">Approximate net surface after openings: <strong>{(result-openingArea).toFixed(2)}</strong> m²</p>}
-   <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is not saved or included in the download or estimate.</p>
+   <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is included in the review download when supplied. It is not saved to the project or used in estimates.</p>
   </>}
-  <button type="button" disabled={importing||result===null} onClick={()=>{
-   if(importing||result===null)return;
-   const record=geographicPitchPreviewRecord(points,unit,Number(pitch));
+  <button type="button" disabled={importing||result===null||invalidOpenings} onClick={()=>{
+   if(importing||result===null||invalidOpenings)return;
+   const record=geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea);
    const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
    const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-pitch-preview.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }}>Download preliminary pitch preview JSON</button>

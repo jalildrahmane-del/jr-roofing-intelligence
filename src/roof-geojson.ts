@@ -247,16 +247,19 @@ export function geographicAssumedPitchArea(horizontalAreaM2:number,unit:Geograph
  return area;
 }
 
-export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number) {
+export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number,openingSurfaceAreaM2?:number) {
  const outline=roofGeoJsonExport(points);
  const validated=parseRoofGeoJson(outline);
  const horizontalAreaM2=geographicArea(validated);
  const grossSurfaceAreaM2=geographicAssumedPitchArea(horizontalAreaM2,unit,value);
+ if(openingSurfaceAreaM2!==undefined&&(!Number.isFinite(openingSurfaceAreaM2)||openingSurfaceAreaM2<0||openingSurfaceAreaM2>grossSurfaceAreaM2))throw Error('Opening area must be between zero and gross roof surface.');
+
  return {
   format:'jr-geographic-pitch-preview',version:1,status:'preliminary-unverified',
   crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(outline),
   assumedPitch:{unit,value},horizontalAreaM2,grossSurfaceAreaM2,
+  ...(openingSurfaceAreaM2===undefined?{}:{openingSurfaceAreaM2,netSurfaceAreaM2:grossSurfaceAreaM2-openingSurfaceAreaM2}),
   method:'Spherical horizontal footprint adjusted for one uniform pitch.',
-  limitations:['User-supplied pitch; no independent verification.','Gross area excludes openings and waste.','Not approved for estimating or construction.'],
+  limitations:['User-supplied pitch; no independent verification.','Gross area is before deductions; any net area subtracts only the user-entered roof-plane openings. Waste is excluded.','Not approved for estimating or construction.'],
  };
 }
