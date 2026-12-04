@@ -159,3 +159,5 @@ The opening calculator accepts elliptical roof-plane openings using both full ax
 Opening calculator can subtract a measured group from the current deduction to correct an overcount. It prevents negative deductions, clears dimensions after applying and supports undo. Desktop/mobile coverage checks over-subtraction, subtraction and undo.
 
 Optional whole-pack preview uses user-entered effective coverage and the current net roof area including any waste allowance. Counts round up and reject invalid coverage. Desktop/mobile coverage verifies opening and waste adjustments, rounding and zero-coverage rejection. The result is indicative and stays out of downloads, estimates and orders.
+
+Whole-pack preview now displays total pack coverage and extra coverage due to rounding, measured against roof area after entered openings and any waste allowance. Desktop/mobile browser checks verify both figures and suppress them for invalid coverage. No change to orders, estimates or downloads.

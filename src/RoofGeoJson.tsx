@@ -287,11 +287,17 @@ function PackCoveragePreview({area}:{area:number}) {
  const [coverage,setCoverage]=useState('');
  const coverageM2=Number(coverage);
  const packs=Math.ceil(area/coverageM2);
- const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs);
+ const totalCoverage=packs*coverageM2;
+ const surplus=Math.max(0,totalCoverage-area);
+ const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs)&&Number.isFinite(totalCoverage);
  return <details>
   <summary>Preview whole packs from product coverage</summary>
   <label>Effective coverage per pack (m²) <input type="number" min="0" step="any" value={coverage} onChange={e=>setCoverage(e.target.value)} aria-invalid={coverage!==''&&!valid}/></label>
-  {coverage!==''&&(valid?<p aria-live="polite">Indicative whole packs: <strong>{packs}</strong></p>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
-  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
+  {coverage!==''&&(valid?<div aria-live="polite">
+   <p>Indicative whole packs: <strong>{packs}</strong></p>
+   <p>Coverage from whole packs: <strong>{totalCoverage.toFixed(2)}</strong> m²</p>
+   <p>Extra coverage from pack rounding: <strong>{surplus.toFixed(2)}</strong> m²</p>
+  </div>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
+  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
  </details>;
 }
