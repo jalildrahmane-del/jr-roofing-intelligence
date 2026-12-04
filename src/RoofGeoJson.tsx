@@ -1,6 +1,6 @@
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicSinglePitchArea, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicSingleGradeArea, geographicSinglePitchArea, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -192,16 +192,21 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
 
 function SinglePitchPreview({horizontalArea}:{horizontalArea:number}) {
  const [pitch,setPitch]=useState('');
+ const [unit,setUnit]=useState<'degrees'|'percent'>('degrees');
  let result:number|null=null;
  let invalid=false;
  if(pitch.trim()){
-  try {result=geographicSinglePitchArea(horizontalArea,Number(pitch));}
+  try {result=(unit==='degrees'?geographicSinglePitchArea:geographicSingleGradeArea)(horizontalArea,Number(pitch));}
   catch {invalid=true;}
  }
  return <fieldset>
   <legend>Optional single-pitch preview</legend>
-  <label>Assumed pitch (degrees) <input type="number" min="0" step="any" value={pitch} onChange={e=>setPitch(e.target.value)} aria-invalid={invalid}/></label>
-  {invalid&&<p role="alert">Enter a pitch from 0 to less than 90 degrees.</p>}
+  <label>Pitch input unit <select value={unit} onChange={e=>{setUnit(e.target.value==='percent'?'percent':'degrees');setPitch('');}}>
+   <option value="degrees">Degrees</option><option value="percent">Percentage grade</option>
+  </select></label>
+  <label>{unit==='degrees'?'Assumed pitch (degrees)':'Assumed grade (%)'} <input type="number" min="0" step="any" value={pitch} onChange={e=>setPitch(e.target.value)} aria-invalid={invalid}/></label>
+  {unit==='percent'&&<p>Percentage grade is rise divided by horizontal run × 100. A 1 m rise over 1 m of run is 100%.</p>}
+  {invalid&&<p role="alert">{unit==='degrees'?'Enter a pitch from 0 to less than 90 degrees.':'Enter a non-negative percentage grade within the calculation range.'}</p>}
   <p aria-live="polite">{result!==null&&<>Approximate pitched surface: <strong>{result.toFixed(2)}</strong> m²</>}</p>
   <p>Assumes one uniform pitch across the whole footprint. Gross area before openings or waste. Preview only; the pitch and result are not saved, exported or used in estimates.</p>
  </fieldset>;

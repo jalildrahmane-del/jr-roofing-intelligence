@@ -270,3 +270,12 @@ test('single-pitch area uses horizontal projection and rejects invalid inputs', 
  for(const pitch of [-1,90,Infinity,NaN]) assert.throws(()=>geographicSinglePitchArea(100,pitch));
  for(const area of [0,-1,Infinity,NaN]) assert.throws(()=>geographicSinglePitchArea(area,30));
 });
+
+test('percentage grade matches equivalent angle and rejects invalid or overflowing values', async () => {
+ const {geographicSingleGradeArea,geographicSinglePitchArea}=await import('../src/roof-geojson.ts');
+ assert.equal(geographicSingleGradeArea(100,0),100);
+ assert.ok(Math.abs(geographicSingleGradeArea(100,100)-geographicSinglePitchArea(100,45))<1e-9);
+ assert.ok(Math.abs(geographicSingleGradeArea(100,200)-100*Math.sqrt(5))<1e-9);
+ for(const grade of [-1,Infinity,NaN]) assert.throws(()=>geographicSingleGradeArea(100,grade));
+ assert.throws(()=>geographicSingleGradeArea(Number.MAX_VALUE,100));
+});
