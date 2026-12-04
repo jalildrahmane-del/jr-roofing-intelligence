@@ -247,10 +247,12 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
 
 function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number;currentArea:number;onApply:(area:number)=>void}) {
  const [shape,setShape]=useState<'rectangle'|'circle'>('rectangle');
+ const [dimensionUnit,setDimensionUnit]=useState<'m'|'mm'>('m');
  const [length,setLength]=useState('');
  const [width,setWidth]=useState('');
  const [count,setCount]=useState('1');
- const dimensions=shape==='circle'?[Number(length)]:[Number(length),Number(width)];
+ const scale=dimensionUnit==='mm'?1000:1;
+ const dimensions=(shape==='circle'?[Number(length)]:[Number(length),Number(width)]).map(value=>value/scale);
  const quantity=Number(count);
  const area=(shape==='circle'?Math.PI*(dimensions[0]/2)**2:dimensions[0]*dimensions[1])*quantity;
  const valid=dimensions.every(value=>Number.isFinite(value)&&value>0)&&Number.isSafeInteger(quantity)&&quantity>0&&Number.isFinite(area)&&area>0&&area<=grossArea;
@@ -261,8 +263,11 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
   <label>Opening shape <select value={shape} onChange={e=>{setShape(e.target.value==='circle'?'circle':'rectangle');setLength('');setWidth('');}}>
    <option value="rectangle">Rectangular</option><option value="circle">Circular</option>
   </select></label>
-  <label>{shape==='circle'?'Opening diameter along roof (m)':'Opening length along roof (m)'} <input type="number" min="0" step="any" value={length} onChange={e=>setLength(e.target.value)}/></label>
-  {shape==='rectangle'&&<label>Opening width along roof (m) <input type="number" min="0" step="any" value={width} onChange={e=>setWidth(e.target.value)}/></label>}
+  <label>Opening dimension unit <select value={dimensionUnit} onChange={e=>{setDimensionUnit(e.target.value==='mm'?'mm':'m');setLength('');setWidth('');}}>
+   <option value="m">Metres</option><option value="mm">Millimetres</option>
+  </select></label>
+  <label>{shape==='circle'?'Opening diameter along roof':'Opening length along roof'} ({dimensionUnit}) <input type="number" min="0" step="any" value={length} onChange={e=>setLength(e.target.value)}/></label>
+  {shape==='rectangle'&&<label>Opening width along roof ({dimensionUnit}) <input type="number" min="0" step="any" value={width} onChange={e=>setWidth(e.target.value)}/></label>}
   <label>Number of matching openings <input type="number" min="1" step="1" value={count} onChange={e=>setCount(e.target.value)}/></label>
   {valid&&<p>Combined opening area: {area.toFixed(2)} m²</p>}
   <button type="button" disabled={!valid} onClick={()=>{if(valid)onApply(area);}}>Use calculated opening area</button>

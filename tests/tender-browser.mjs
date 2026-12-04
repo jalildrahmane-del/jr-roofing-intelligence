@@ -186,6 +186,12 @@ try {
     const diameter=pitchPreview.getByLabel("Opening diameter along roof (m)");
     assert.equal(await diameter.inputValue(),"");
     await diameter.fill("2");
+    const openingDimensionUnit=pitchPreview.getByLabel("Opening dimension unit");
+    await openingDimensionUnit.selectOption("mm");
+    const diameterMillimetres=pitchPreview.getByLabel("Opening diameter along roof (mm)");
+    assert.equal(await diameterMillimetres.inputValue(),"");
+    assert.equal(await addOpeningArea.isDisabled(),true);
+    await diameterMillimetres.fill("2000");
     await addOpeningArea.click();
     assert.ok(Math.abs(Number(await openings.inputValue())-(10+Math.PI))<1e-9);
     await undoOpening.click();
