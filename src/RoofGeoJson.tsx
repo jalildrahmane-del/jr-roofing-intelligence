@@ -13,6 +13,8 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [openEditorRequest,setOpenEditorRequest]=useState(0);
  const [saving,setSaving]=useState(false);
  const [pasted,setPasted]=useState('');
+ const [pitchRevision,setPitchRevision]=useState(0);
+ const resetPitch=()=>setPitchRevision(revision=>revision+1);
  const [importing,setImporting]=useState(false);
  const request = useRef(0);
  const [future,setFuture]=useState<[number,number][][]>([]);
@@ -42,13 +44,13 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  y:Math.max(Math.min(0,imageFrame?.y??0),Math.min(Math.max(300,imageFrame?imageFrame.y+imageFrame.height:300),p.y+y*30/zoom))}));
  const applyImport=(next:[number,number][])=>{
   if(JSON.stringify(next)===JSON.stringify(points))return;
-  setHistory(h=>points?[...h.slice(-19),points]:[]);setFuture([]);setPoints(next);resetView();
+  setHistory(h=>points?[...h.slice(-19),points]:[]);setFuture([]);setPoints(next);resetPitch();resetView();
  };
  const dirty=points!==null && JSON.stringify(points)!==JSON.stringify(savedPoints);
  return <details><summary>Preview georeferenced roof outline</summary>
  <p>Import one WGS84 GeoJSON polygon or a downloaded geographic measurement or pitch preview JSON record. Only the boundary is imported. Lengths and horizontal area are recalculated; recorded pitch, totals and approval claims are ignored. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
  <p aria-live="polite">{points ? dirty ? 'Unsaved geographic changes — save a roof revision to retain them.' : 'Geographic outline matches the saved roof revision.' : savedPoints ? 'Preview cleared; the saved geographic outline is unchanged.' : 'No geographic outline saved.'}</p>
- {savedPoints && (dirty || !points) && <button type="button" disabled={saving} onClick={()=>{request.current++;setImporting(false);setPoints(savedPoints);setHistory([]);setFuture([]);setError('');resetView();}}>Restore saved geographic outline</button>}
+ {savedPoints && (dirty || !points) && <button type="button" disabled={saving} onClick={()=>{request.current++;setImporting(false);setPoints(savedPoints);resetPitch();setHistory([]);setFuture([]);setError('');resetView();}}>Restore saved geographic outline</button>}
  <details><summary>Paste GeoJSON boundary</summary>
  <label>GeoJSON boundary text<textarea value={pasted} onChange={e=>setPasted(e.target.value)} /></label>
  <p>Paste one WGS84 polygon (up to 100 KB) or measurement record (up to 256 KB). Import validates it before replacing the working outline. Undo geographic edit restores the previous boundary after a replacement import.</p>
@@ -65,7 +67,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {onSave && <button type="button" disabled={saving || importing || !points} onClick={async()=>{if(!points)return;setSaving(true);setError('');try{await onSave(roofGeoJsonExport(points));}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>{saving?'Saving geographic outline…':'Save geographic roof revision'}</button>}
  {onSave && saved != null && <button type="button" disabled={saving} onClick={async()=>{setSaving(true);setError('');try{await onSave(null);}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>Remove saved geographic outline</button>}
  {error&&<p role="alert">{error}</p>}
- {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p><p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p>{points&&<SinglePitchPreview horizontalArea={area} points={points} importing={importing}/>}</section>}
+ {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p><p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p>{points&&<SinglePitchPreview key={pitchRevision} horizontalArea={area} points={points} importing={importing}/>}</section>}
  {distances&&<section aria-label="Preliminary geographic distances"><h4>Preliminary horizontal distances</h4><p>Spherical estimate from imported coordinates; excludes roof slope and elevation. Independently verify before estimating or construction.</p><p>Approximate perimeter: {distances.perimeterMetres.toFixed(2)} m</p><table><thead><tr><th>Edge</th><th>Approximate length (m)</th><th>Initial bearing (° true)</th></tr></thead><tbody>{distances.edges.map((edge,i)=><tr key={edge.from}><td><button type="button" aria-label={`Select roof edge ${edge.from} to ${edge.to}`} aria-pressed={i===edgeIndex} disabled={movingCorner||(coordinateDraftPending&&i!==edgeIndex)} onClick={()=>setSelectedIndex(i)}>{edge.from} → {edge.to}</button></td><td>{edge.metres.toFixed(2)}</td><td>{formatBearing(bearings[i].degrees)}</td></tr>)}</tbody></table><p>Initial spherical bearings run clockwise from true north (0°), following the numbered edge direction, including the closing edge. Not magnetic compass headings or verified survey directions.</p></section>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([geographicOutlineSvg(points,{showEdgeLengths})],{type:'image/svg+xml'}));
@@ -93,9 +95,9 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </fieldset>}
  {points&&imagery&&!imageFrame&&<p role="alert">Reference image hidden: its bounds no longer contain the roof. Update the image bounds or remove it.</p>}
  {points&&<><GeoEditor onPendingChange={setCoordinateDraftPending} edges={distances?.edges??[]} points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;setMovingCorner(false);request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
- const previous=history.at(-1);if(!previous)return;request.current++;setImporting(false);setFuture(f=>[...f.slice(-19),points]);setPoints(previous);setHistory(h=>h.slice(0,-1));setError('');resetView();
+ const previous=history.at(-1);if(!previous)return;request.current++;setImporting(false);setFuture(f=>[...f.slice(-19),points]);setPoints(previous);resetPitch();setHistory(h=>h.slice(0,-1));setError('');resetView();
  }}>Undo geographic edit</button><button type="button" disabled={!future.length} onClick={()=>{
- const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setFuture(f=>f.slice(0,-1));setError('');resetView();
+ const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);resetPitch();setFuture(f=>f.slice(0,-1));setError('');resetView();
  }}>Redo geographic edit</button><div role="group" aria-label="Geographic outline navigation">
  <button type="button" aria-pressed={movingCorner} disabled={!movingCorner&&(coordinateDraftPending||importing||saving)} onClick={()=>{setMapAction('move');setMovingCorner(v=>!v);setError('');}}>{movingCorner?'Cancel map edit':'Move selected corner on map'}</button>
  <button type="button" disabled={movingCorner||coordinateDraftPending||importing||saving||points.length>=500} onClick={()=>{setMapAction('insert');setMovingCorner(true);setError('');}}>Insert corner on map after selected</button>
@@ -214,6 +216,6 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
    const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
    const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-pitch-preview.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }}>Download preliminary pitch preview JSON</button>
-  <p>Assumes one uniform pitch across the whole footprint. Gross area before openings or waste. Preview only. The separate download records the assumption and current boundary for review; the pitch and result are not saved to the project or used in estimates.</p>
+  <p>Assumes one uniform pitch across the whole footprint. Gross area before openings or waste. Preview only. The separate download records the assumption and current boundary for review; the pitch and result are not saved to the project or used in estimates. Replacing or restoring a boundary clears the pitch assumption.</p>
  </fieldset>;
 }
