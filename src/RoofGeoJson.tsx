@@ -228,7 +228,7 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
    {invalidOpenings?<p role="alert">Opening area must be between zero and the gross pitched surface area.</p>:openings!==''&&<p aria-live="polite">Approximate net surface after openings: <strong>{(result-openingArea).toFixed(2)}</strong> m²</p>}
    <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is included in the review download when supplied. It is not saved to the project or used in estimates.</p>
   </>}
-  {result!==null&&<RectangularOpeningCalculator grossArea={result} currentArea={openingArea} onApply={area=>{if(Number(openings)!==area){setPreviousOpenings(openings);setOpenings(String(area));}}}/>}
+  {result!==null&&<OpeningAreaCalculator grossArea={result} currentArea={openingArea} onApply={area=>{if(Number(openings)!==area){setPreviousOpenings(openings);setOpenings(String(area));}}}/>}
   {result!==null&&previousOpenings!==null&&<button type="button" onClick={()=>{setOpenings(previousOpenings);setPreviousOpenings(null);}}>Undo last calculated opening deduction</button>}
   {netArea!==null&&<>
    <label>Optional waste allowance (%) <input type="number" min="0" max="100" step="any" value={waste} onChange={e=>setWaste(e.target.value)} aria-invalid={invalidWaste}/></label>
@@ -245,22 +245,26 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
  </fieldset>;
 }
 
-function RectangularOpeningCalculator({grossArea,currentArea,onApply}:{grossArea:number;currentArea:number;onApply:(area:number)=>void}) {
+function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number;currentArea:number;onApply:(area:number)=>void}) {
+ const [shape,setShape]=useState<'rectangle'|'circle'>('rectangle');
  const [length,setLength]=useState('');
  const [width,setWidth]=useState('');
  const [count,setCount]=useState('1');
- const dimensions=[Number(length),Number(width)];
+ const dimensions=shape==='circle'?[Number(length)]:[Number(length),Number(width)];
  const quantity=Number(count);
- const area=dimensions[0]*dimensions[1]*quantity;
+ const area=(shape==='circle'?Math.PI*(dimensions[0]/2)**2:dimensions[0]*dimensions[1])*quantity;
  const valid=dimensions.every(value=>Number.isFinite(value)&&value>0)&&Number.isSafeInteger(quantity)&&quantity>0&&Number.isFinite(area)&&area>0&&area<=grossArea;
  const combined=currentArea+area;
  const canAdd=valid&&Number.isFinite(currentArea)&&currentArea>=0&&combined<=grossArea;
  return <details>
-  <summary>Calculate area for matching rectangular openings</summary>
-  <label>Opening length along roof (m) <input type="number" min="0" step="any" value={length} onChange={e=>setLength(e.target.value)}/></label>
-  <label>Opening width along roof (m) <input type="number" min="0" step="any" value={width} onChange={e=>setWidth(e.target.value)}/></label>
+  <summary>Calculate area for matching openings</summary>
+  <label>Opening shape <select value={shape} onChange={e=>{setShape(e.target.value==='circle'?'circle':'rectangle');setLength('');setWidth('');}}>
+   <option value="rectangle">Rectangular</option><option value="circle">Circular</option>
+  </select></label>
+  <label>{shape==='circle'?'Opening diameter along roof (m)':'Opening length along roof (m)'} <input type="number" min="0" step="any" value={length} onChange={e=>setLength(e.target.value)}/></label>
+  {shape==='rectangle'&&<label>Opening width along roof (m) <input type="number" min="0" step="any" value={width} onChange={e=>setWidth(e.target.value)}/></label>}
   <label>Number of matching openings <input type="number" min="1" step="1" value={count} onChange={e=>setCount(e.target.value)}/></label>
-  {valid&&<p>Combined rectangular opening area: {area.toFixed(2)} m²</p>}
+  {valid&&<p>Combined opening area: {area.toFixed(2)} m²</p>}
   <button type="button" disabled={!valid} onClick={()=>{if(valid)onApply(area);}}>Use calculated opening area</button>
   <button type="button" disabled={!canAdd} onClick={()=>{if(canAdd){onApply(combined);setLength('');setWidth('');setCount('1');}}}>Add calculated area to opening deduction</button>
   {valid&&!canAdd&&<p>Adding this group requires a valid current deduction and a combined area no greater than gross surface.</p>}
