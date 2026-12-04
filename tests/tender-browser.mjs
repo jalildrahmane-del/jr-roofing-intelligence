@@ -150,7 +150,17 @@ try {
     const pitched=Number(await pitchPreview.locator("strong").textContent());
     assert.ok(Math.abs(pitched-2*horizontal)<0.02);
     const openings=pitchPreview.getByLabel("Total opening area measured on the roof surface (m²)");
-    await openings.fill("10");
+    await pitchPreview.getByText("Calculate area for matching rectangular openings",{exact:true}).click();
+    const useOpeningArea=pitchPreview.getByRole("button",{name:"Use calculated opening area"});
+    await pitchPreview.getByLabel("Opening length along roof (m)").fill("2.5");
+    await pitchPreview.getByLabel("Opening width along roof (m)").fill("2");
+    const openingCount=pitchPreview.getByLabel("Number of matching openings");
+    await openingCount.fill("1.5");
+    assert.equal(await useOpeningArea.isDisabled(),true);
+    await openingCount.fill("2");
+    await useOpeningArea.click();
+    assert.equal(await openings.inputValue(),"10");
+    await pitchPreview.getByText("Calculate area for matching rectangular openings",{exact:true}).click();
     assert.equal(await pitchPreview.getByText(/Approximate net surface after openings:/).locator("strong").textContent(),(pitched-10).toFixed(2));
     const waste=pitchPreview.getByLabel("Optional waste allowance (%)");
     const areaWithWaste=pitchPreview.getByText(/Approximate area including waste:/);
