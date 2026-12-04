@@ -220,3 +220,14 @@ export function geographicSinglePitchArea(horizontalAreaM2:number,pitchDegrees:n
  if(!Number.isFinite(area))throw new Error('The calculated surface area is out of range.');
  return area;
 }
+
+/** Gross area for a uniform percentage grade (100 × rise / horizontal run). */
+export function geographicSingleGradeArea(horizontalAreaM2:number,gradePercent:number):number {
+ if(!Number.isFinite(horizontalAreaM2)||horizontalAreaM2<=0||
+    !Number.isFinite(gradePercent)||gradePercent<0) {
+  throw new Error('Enter a positive horizontal area and a non-negative percentage grade.');
+ }
+ const area=horizontalAreaM2*Math.hypot(1,gradePercent/100);
+ if(!Number.isFinite(area))throw new Error('The calculated surface area is out of range.');
+ return area;
+}

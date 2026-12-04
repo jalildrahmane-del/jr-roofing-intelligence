@@ -152,7 +152,17 @@ try {
     await pitchInput.fill("90");
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
     assert.equal(await pitchPreview.locator("strong").count(),0);
-    await pitchInput.fill("");
+    const pitchUnit=pitchPreview.getByLabel("Pitch input unit");
+    await pitchUnit.selectOption("percent");
+    const grade=pitchPreview.getByLabel("Assumed grade (%)");
+    assert.equal(await grade.inputValue(),"");
+    await grade.fill("100");
+    assert.ok(Math.abs(Number(await pitchPreview.locator("strong").textContent())-Math.SQRT2*horizontal)<0.02);
+    await grade.fill("-1");
+    assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    await pitchUnit.selectOption("degrees");
+    assert.equal(await pitchInput.inputValue(),"");
+    assert.equal(await pitchPreview.getByRole("alert").count(),0);
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
