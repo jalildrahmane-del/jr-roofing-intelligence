@@ -137,3 +137,5 @@ Pitch preview accepts rise over 12 horizontal units (e.g. 6:12 is 50% grade). Th
 Pitch assumptions reset when a different boundary is imported, a saved boundary is restored, or an edit is undone/redone. This prevents the previous roof’s pitch from silently producing a downloadable quantity for a different outline. Direct corner adjustments retain the assumption and recalculate the preview. Desktop/mobile browser checks cover replacement and undo.
 
 Optional net roof surface preview subtracts the user-entered total roof-plane opening area from the gross single-pitch surface. Invalid deductions are rejected. No opening geometry, waste adjustment, export, estimate adoption or approval is implied. Desktop/mobile browser checks cover a valid deduction and a deduction above gross area.
+
+Pitch review downloads now optionally preserve the entered roof-plane opening area and resulting net area alongside gross area. Invalid deductions block the download; reopening still imports only the outline. Unit and desktop/mobile download checks cover arithmetic, omission and invalid deductions. Estimates and saved project records are unchanged.

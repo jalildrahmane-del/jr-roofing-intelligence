@@ -297,3 +297,14 @@ test('rise per 12 handles 6:12 as 50% grade and rejects negative rise', async ()
  assert.deepEqual(record.assumedPitch,{unit:'rise-per-12',value:6});
  assert.equal(record.grossSurfaceAreaM2,record.horizontalAreaM2*Math.hypot(1,0.5));
 });
+
+test('pitch review records preserve optional roof-plane deductions without altering gross area', async () => {
+ const {geographicPitchPreviewRecord}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0,0.001]];
+ const original=geographicPitchPreviewRecord(points,'degrees',45);
+ assert.equal('netSurfaceAreaM2' in original,false);
+ const record=geographicPitchPreviewRecord(points,'degrees',45,10);
+ assert.equal(record.grossSurfaceAreaM2,original.grossSurfaceAreaM2);
+ assert.equal(record.netSurfaceAreaM2,record.grossSurfaceAreaM2-10);
+ for(const opening of [-1,Infinity,original.grossSurfaceAreaM2+1])assert.throws(()=>geographicPitchPreviewRecord(points,'degrees',45,opening));
+});

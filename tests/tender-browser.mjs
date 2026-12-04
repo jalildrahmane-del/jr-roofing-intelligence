@@ -167,10 +167,16 @@ try {
     await grade.fill("100");
     assert.ok(Math.abs(Number(await pitchPreview.locator("strong").textContent())-Math.SQRT2*horizontal)<0.02);
     const pitchDownloadButton=pitchPreview.getByRole("button",{name:"Download preliminary pitch preview JSON"});
+    await openings.fill("10");
     const [pitchDownload]=await Promise.all([page.waitForEvent("download"),pitchDownloadButton.click()]);
     assert.equal(pitchDownload.suggestedFilename(),"preliminary-geographic-pitch-preview.json");
     const pitchRecord=JSON.parse(readFileSync(await pitchDownload.path(),"utf8"));
     assert.equal(pitchRecord.status,"preliminary-unverified");
+    assert.equal(pitchRecord.openingSurfaceAreaM2,10);
+    assert.equal(pitchRecord.netSurfaceAreaM2,pitchRecord.grossSurfaceAreaM2-10);
+    await openings.fill(String(pitchRecord.grossSurfaceAreaM2+1));
+    assert.equal(await pitchDownloadButton.isDisabled(),true);
+    await openings.fill("");
     assert.deepEqual(pitchRecord.assumedPitch,{unit:"percent",value:100});
     assert.ok(Math.abs(pitchRecord.grossSurfaceAreaM2-pitchRecord.horizontalAreaM2*Math.SQRT2)<1e-8);
     assert.equal(pitchRecord.boundary.geometry.coordinates[0].length,5);
