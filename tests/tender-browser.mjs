@@ -169,6 +169,11 @@ try {
     await grade.fill("-1");
     assert.equal(await pitchDownloadButton.isDisabled(),true);
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    await pitchUnit.selectOption("rise-per-12");
+    const rise=pitchPreview.getByLabel("Rise per 12 units of horizontal run");
+    assert.equal(await rise.inputValue(),"");
+    await rise.fill("6");
+    assert.ok(Math.abs(Number(await pitchPreview.locator("strong").textContent())-Math.hypot(1,0.5)*horizontal)<0.02);
     await pitchUnit.selectOption("degrees");
     assert.equal(await pitchInput.inputValue(),"");
     assert.equal(await pitchPreview.getByRole("alert").count(),0);
