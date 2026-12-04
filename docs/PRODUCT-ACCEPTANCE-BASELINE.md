@@ -141,3 +141,5 @@ Optional net roof surface preview subtracts the user-entered total roof-plane op
 Pitch review downloads now optionally preserve the entered roof-plane opening area and resulting net area alongside gross area. Invalid deductions block the download; reopening still imports only the outline. Unit and desktop/mobile download checks cover arithmetic, omission and invalid deductions. Estimates and saved project records are unchanged.
 
 Optional waste allowance preview applies a 0–100% user input to pitched surface after entered roof-plane opening deductions. Invalid deductions or waste suppress the result. The preview does not represent product coverage, pack rounding, an approved takeoff, or an exported quantity. Desktop/mobile browser checks cover waste after deductions and out-of-range waste.
+
+Pitch review downloads preserve optional waste percentage and adjusted area; the calculation uses the same post-deduction basis as the preview. Invalid waste blocks download. Desktop/mobile checks inspect the file and confirm invalid allowance handling. Import still restores only validated geometry.

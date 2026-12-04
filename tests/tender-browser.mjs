@@ -176,12 +176,18 @@ try {
     assert.ok(Math.abs(Number(await pitchPreview.locator("strong").textContent())-Math.SQRT2*horizontal)<0.02);
     const pitchDownloadButton=pitchPreview.getByRole("button",{name:"Download preliminary pitch preview JSON"});
     await openings.fill("10");
+    await waste.fill("10");
     const [pitchDownload]=await Promise.all([page.waitForEvent("download"),pitchDownloadButton.click()]);
     assert.equal(pitchDownload.suggestedFilename(),"preliminary-geographic-pitch-preview.json");
     const pitchRecord=JSON.parse(readFileSync(await pitchDownload.path(),"utf8"));
     assert.equal(pitchRecord.status,"preliminary-unverified");
     assert.equal(pitchRecord.openingSurfaceAreaM2,10);
     assert.equal(pitchRecord.netSurfaceAreaM2,pitchRecord.grossSurfaceAreaM2-10);
+    assert.equal(pitchRecord.wasteAllowancePercent,10);
+    assert.equal(pitchRecord.areaIncludingWasteM2,pitchRecord.netSurfaceAreaM2*1.1);
+    await waste.fill("101");
+    assert.equal(await pitchDownloadButton.isDisabled(),true);
+    await waste.fill("");
     await openings.fill(String(pitchRecord.grossSurfaceAreaM2+1));
     assert.equal(await pitchDownloadButton.isDisabled(),true);
     await openings.fill("");
