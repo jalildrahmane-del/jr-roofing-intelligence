@@ -236,13 +236,22 @@ export function geographicSingleGradeArea(horizontalAreaM2:number,gradePercent:n
  return area;
 }
 
-export function geographicPitchPreviewRecord(points:[number,number][],unit:'degrees'|'percent',value:number) {
+export type GeographicPitchUnit='degrees'|'percent'|'rise-per-12';
+
+export function geographicAssumedPitchArea(horizontalAreaM2:number,unit:GeographicPitchUnit,value:number):number {
+ if(unit==='degrees')return geographicSinglePitchArea(horizontalAreaM2,value);
+ if(unit==='percent')return geographicSingleGradeArea(horizontalAreaM2,value);
+ if(unit!=='rise-per-12'||!Number.isFinite(value)||value<0||!Number.isFinite(horizontalAreaM2)||horizontalAreaM2<=0)throw Error('Invalid assumed pitch.');
+ const area=horizontalAreaM2*Math.hypot(1,value/12);
+ if(!Number.isFinite(area))throw Error('The calculated surface area is out of range.');
+ return area;
+}
+
+export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number) {
  const outline=roofGeoJsonExport(points);
  const validated=parseRoofGeoJson(outline);
  const horizontalAreaM2=geographicArea(validated);
- const grossSurfaceAreaM2=unit==='degrees'
-  ? geographicSinglePitchArea(horizontalAreaM2,value)
-  : geographicSingleGradeArea(horizontalAreaM2,value);
+ const grossSurfaceAreaM2=geographicAssumedPitchArea(horizontalAreaM2,unit,value);
  return {
   format:'jr-geographic-pitch-preview',version:1,status:'preliminary-unverified',
   crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(outline),

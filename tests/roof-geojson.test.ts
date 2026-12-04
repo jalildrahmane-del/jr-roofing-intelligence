@@ -288,3 +288,12 @@ test('pitch preview review record reopens only its validated boundary', async ()
  assert.deepEqual(reopen({assumedPitch:{unit:'degrees',value:999},grossSurfaceAreaM2:-1,approved:true}),points);
  for(const fields of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{boundary:null}]) assert.throws(()=>reopen(fields));
 });
+
+test('rise per 12 handles 6:12 as 50% grade and rejects negative rise', async () => {
+ const {geographicAssumedPitchArea,geographicPitchPreviewRecord}=await import('../src/roof-geojson.ts');
+ assert.equal(geographicAssumedPitchArea(100,'rise-per-12',6),geographicAssumedPitchArea(100,'percent',50));
+ assert.throws(()=>geographicAssumedPitchArea(100,'rise-per-12',-1));
+ const record=geographicPitchPreviewRecord([[0,0],[0.001,0],[0,0.001]],'rise-per-12',6);
+ assert.deepEqual(record.assumedPitch,{unit:'rise-per-12',value:6});
+ assert.equal(record.grossSurfaceAreaM2,record.horizontalAreaM2*Math.hypot(1,0.5));
+});
