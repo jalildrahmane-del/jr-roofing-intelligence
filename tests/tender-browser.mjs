@@ -236,6 +236,16 @@ try {
     assert.equal(await pitchPreview.getByText(/^Coverage from whole packs:/).locator("strong").textContent(),(expectedPacks*10).toFixed(2));
     const extraCoverage=pitchPreview.getByText(/^Extra coverage from pack rounding:/);
     assert.ok(Math.abs(Number(await extraCoverage.locator("strong").textContent())-(expectedPacks*10-(pitched-10)*1.1))<0.02);
+    const stock=pitchPreview.getByLabel("Optional usable packs already on hand");
+    const needed=pitchPreview.getByText(/^Indicative additional packs needed:/);
+    await stock.fill("2");
+    assert.equal(await needed.locator("strong").textContent(),String(expectedPacks-2));
+    await stock.fill(String(expectedPacks+1));
+    assert.equal(await needed.locator("strong").textContent(),"0");
+    await stock.fill("1.5");
+    assert.equal(await needed.count(),0);
+    assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    await stock.fill("");
     await coverage.fill("0");
     assert.equal(await extraCoverage.count(),0);
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
