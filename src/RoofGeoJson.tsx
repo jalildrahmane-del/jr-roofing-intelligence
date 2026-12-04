@@ -233,8 +233,9 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   {netArea!==null&&<>
    <label>Optional waste allowance (%) <input type="number" min="0" max="100" step="any" value={waste} onChange={e=>setWaste(e.target.value)} aria-invalid={invalidWaste}/></label>
    {invalidWaste?<p role="alert">Enter a waste allowance between 0% and 100% that keeps the result within range.</p>:waste!==''&&withWaste!==null&&<p aria-live="polite">Approximate area including waste: <strong>{withWaste.toFixed(2)}</strong> m²</p>}
-   <p>Applies to the surface remaining after entered openings. Preview only; excludes product coverage and pack rounding. The allowance and result are included in the review download when entered, but are not saved to the project.</p>
+   <p>Applies to the surface remaining after entered openings. Area preview before pack rounding. The allowance and result are included in the review download when entered, but are not saved to the project.</p>
   </>}
+  {netArea!==null&&!invalidWaste&&<PackCoveragePreview area={withWaste??netArea}/>}
   <button type="button" disabled={importing||result===null||invalidOpenings||invalidWaste} onClick={()=>{
    if(importing||result===null||invalidOpenings||invalidWaste)return;
    const record=geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea,waste===''?undefined:wastePercent);
@@ -279,5 +280,18 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
   <button type="button" disabled={!canSubtract} onClick={()=>{if(canSubtract)applyAndClear(remaining);}}>Subtract calculated area from opening deduction</button>
   {valid&&!canAdd&&<p>Adding this group requires a valid current deduction and a combined area no greater than gross surface.</p>}
   <p>Use positive roof-plane dimensions and a whole number of openings. The total cannot exceed gross surface area. Use replaces the current deduction. Add or Subtract adjusts the current deduction and clears the dimensions to prevent an accidental repeat. Subtract cannot make the deduction negative.</p>
+ </details>;
+}
+
+function PackCoveragePreview({area}:{area:number}) {
+ const [coverage,setCoverage]=useState('');
+ const coverageM2=Number(coverage);
+ const packs=Math.ceil(area/coverageM2);
+ const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs);
+ return <details>
+  <summary>Preview whole packs from product coverage</summary>
+  <label>Effective coverage per pack (m²) <input type="number" min="0" step="any" value={coverage} onChange={e=>setCoverage(e.target.value)} aria-invalid={coverage!==''&&!valid}/></label>
+  {coverage!==''&&(valid?<p aria-live="polite">Indicative whole packs: <strong>{packs}</strong></p>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
+  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
  </details>;
 }
