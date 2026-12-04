@@ -227,6 +227,7 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
    {invalidOpenings?<p role="alert">Opening area must be between zero and the gross pitched surface area.</p>:openings!==''&&<p aria-live="polite">Approximate net surface after openings: <strong>{(result-openingArea).toFixed(2)}</strong> m²</p>}
    <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is included in the review download when supplied. It is not saved to the project or used in estimates.</p>
   </>}
+  {result!==null&&<RectangularOpeningCalculator grossArea={result} onApply={area=>setOpenings(String(area))}/>}
   {netArea!==null&&<>
    <label>Optional waste allowance (%) <input type="number" min="0" max="100" step="any" value={waste} onChange={e=>setWaste(e.target.value)} aria-invalid={invalidWaste}/></label>
    {invalidWaste?<p role="alert">Enter a waste allowance between 0% and 100% that keeps the result within range.</p>:waste!==''&&withWaste!==null&&<p aria-live="polite">Approximate area including waste: <strong>{withWaste.toFixed(2)}</strong> m²</p>}
@@ -240,4 +241,23 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   }}>Download preliminary pitch preview JSON</button>
   <p>Assumes one uniform pitch across the whole footprint. Gross area before openings or waste. Preview only. The separate download records the assumption and current boundary for review; the pitch and result are not saved to the project or used in estimates. Replacing or restoring a boundary clears the pitch assumption.</p>
  </fieldset>;
+}
+
+function RectangularOpeningCalculator({grossArea,onApply}:{grossArea:number;onApply:(area:number)=>void}) {
+ const [length,setLength]=useState('');
+ const [width,setWidth]=useState('');
+ const [count,setCount]=useState('1');
+ const dimensions=[Number(length),Number(width)];
+ const quantity=Number(count);
+ const area=dimensions[0]*dimensions[1]*quantity;
+ const valid=dimensions.every(value=>Number.isFinite(value)&&value>0)&&Number.isSafeInteger(quantity)&&quantity>0&&Number.isFinite(area)&&area<=grossArea;
+ return <details>
+  <summary>Calculate area for matching rectangular openings</summary>
+  <label>Opening length along roof (m) <input type="number" min="0" step="any" value={length} onChange={e=>setLength(e.target.value)}/></label>
+  <label>Opening width along roof (m) <input type="number" min="0" step="any" value={width} onChange={e=>setWidth(e.target.value)}/></label>
+  <label>Number of matching openings <input type="number" min="1" step="1" value={count} onChange={e=>setCount(e.target.value)}/></label>
+  {valid&&<p>Combined rectangular opening area: {area.toFixed(2)} m²</p>}
+  <button type="button" disabled={!valid} onClick={()=>{if(valid)onApply(area);}}>Use calculated opening area</button>
+  <p>Use positive roof-plane dimensions and a whole number of openings. The total cannot exceed gross surface area. Applying replaces the current deduction; it does not add to it.</p>
+ </details>;
 }
