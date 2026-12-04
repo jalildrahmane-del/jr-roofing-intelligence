@@ -195,6 +195,7 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
 function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:number;points:[number,number][];importing:boolean}) {
  const [pitch,setPitch]=useState('');
  const [openings,setOpenings]=useState('');
+ const [waste,setWaste]=useState('');
  const [unit,setUnit]=useState<GeographicPitchUnit>('degrees');
  let result:number|null=null;
  let invalid=false;
@@ -204,6 +205,11 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
  }
  const openingArea=Number(openings);
  const invalidOpenings=result!==null&&openings!==''&&(!Number.isFinite(openingArea)||openingArea<0||openingArea>result);
+ const netArea=result===null||invalidOpenings?null:result-openingArea;
+ const wastePercent=Number(waste);
+ const withWaste=netArea===null?null:netArea*(1+wastePercent/100);
+ const invalidWaste=waste!==''&&(!Number.isFinite(wastePercent)||wastePercent<0||wastePercent>100||(withWaste!==null&&!Number.isFinite(withWaste)));
+
  return <fieldset>
   <legend>Optional single-pitch preview</legend>
   <label>Pitch input unit <select value={unit} onChange={e=>{setUnit(e.target.value==='rise-per-12'?'rise-per-12':e.target.value==='percent'?'percent':'degrees');setPitch('');}}>
@@ -217,6 +223,11 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
    <label>Total opening area measured on the roof surface (m²) <input type="number" min="0" step="any" value={openings} onChange={e=>setOpenings(e.target.value)} aria-invalid={invalidOpenings}/></label>
    {invalidOpenings?<p role="alert">Opening area must be between zero and the gross pitched surface area.</p>:openings!==''&&<p aria-live="polite">Approximate net surface after openings: <strong>{(result-openingArea).toFixed(2)}</strong> m²</p>}
    <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is included in the review download when supplied. It is not saved to the project or used in estimates.</p>
+  </>}
+  {netArea!==null&&<>
+   <label>Optional waste allowance (%) <input type="number" min="0" max="100" step="any" value={waste} onChange={e=>setWaste(e.target.value)} aria-invalid={invalidWaste}/></label>
+   {invalidWaste?<p role="alert">Enter a waste allowance between 0% and 100% that keeps the result within range.</p>:waste!==''&&withWaste!==null&&<p aria-live="polite">Approximate area including waste: <strong>{withWaste.toFixed(2)}</strong> m²</p>}
+   <p>Applies to the surface remaining after entered openings. Preview only; excludes product coverage and pack rounding. Waste is not saved or downloaded.</p>
   </>}
   <button type="button" disabled={importing||result===null||invalidOpenings} onClick={()=>{
    if(importing||result===null||invalidOpenings)return;
