@@ -232,7 +232,12 @@ try {
     const coverage=pitchPreview.getByLabel("Effective coverage per pack (m²)");
     await coverage.fill("10");
     assert.equal(await pitchPreview.getByText(/Indicative whole packs:/).locator("strong").textContent(),String(Math.ceil((pitched-10)*1.1/10)));
+    const expectedPacks=Math.ceil((pitched-10)*1.1/10);
+    assert.equal(await pitchPreview.getByText(/^Coverage from whole packs:/).locator("strong").textContent(),(expectedPacks*10).toFixed(2));
+    const extraCoverage=pitchPreview.getByText(/^Extra coverage from pack rounding:/);
+    assert.ok(Math.abs(Number(await extraCoverage.locator("strong").textContent())-(expectedPacks*10-(pitched-10)*1.1))<0.02);
     await coverage.fill("0");
+    assert.equal(await extraCoverage.count(),0);
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
     await coverage.fill("");
     await packsSummary.click();
