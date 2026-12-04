@@ -227,6 +227,15 @@ try {
     const areaWithWaste=pitchPreview.getByText(/Approximate area including waste:/);
     await waste.fill("10");
     assert.ok(Math.abs(Number(await areaWithWaste.locator("strong").textContent())-(pitched-10)*1.1)<0.02);
+    const packsSummary=pitchPreview.getByText("Preview whole packs from product coverage",{exact:true});
+    await packsSummary.click();
+    const coverage=pitchPreview.getByLabel("Effective coverage per pack (m²)");
+    await coverage.fill("10");
+    assert.equal(await pitchPreview.getByText(/Indicative whole packs:/).locator("strong").textContent(),String(Math.ceil((pitched-10)*1.1/10)));
+    await coverage.fill("0");
+    assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    await coverage.fill("");
+    await packsSummary.click();
     await waste.fill("101");
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
     assert.equal(await areaWithWaste.count(),0);
