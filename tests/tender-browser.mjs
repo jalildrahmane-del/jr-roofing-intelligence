@@ -146,8 +146,10 @@ try {
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
-    for(const corner of [2,3]){
-      await moveMap.getByRole("button",{name:`Select geographic vertex ${corner+1}`,exact:true}).dispatchEvent("click");
+    for(const corner of [3,2]){
+      const edgeButton=geoPreview.getByRole("button",{name:`Select roof edge ${corner+1} to ${(corner+1)%4+1}`,exact:true});
+      await edgeButton.press("Enter");
+      assert.equal(await edgeButton.getAttribute("aria-pressed"),"true");
       const edgeBefore=await geoPreview.locator("li").allTextContents();
       await geoPreview.getByRole("button",{name:"Fit selected edge",exact:true}).click();
       const edgeView=await moveMap.evaluate((svg,index)=>{
@@ -175,9 +177,12 @@ try {
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     const draftBeforeMove=await geoPreview.getByLabel("Vertex longitude",{exact:true}).inputValue();
     await geoPreview.getByLabel("Vertex longitude",{exact:true}).fill("-0.3989");
+    const otherEdge=geoPreview.getByRole("button",{name:"Select roof edge 4 to 1",exact:true});
+    assert.equal(await otherEdge.isDisabled(),true);
     assert.equal(await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).isDisabled(),false);
     await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).click();
     assert.equal(await geoPreview.getByLabel("Vertex longitude",{exact:true}).inputValue(),"-0.3989");
+    assert.equal(await otherEdge.isDisabled(),true);
     assert.equal(await geoPreview.getByRole("button",{name:"Move selected corner on map",exact:true}).isDisabled(),true);
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await geoPreview.getByRole("button",{name:"Reset coordinate fields",exact:true}).click();

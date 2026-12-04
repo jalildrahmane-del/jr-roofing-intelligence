@@ -119,3 +119,5 @@ Map marker accessibility: numbered corner controls now expose aria-disabled duri
 Selected-edge inspection: Fit selected edge centers the selected corner and its following corner, including the closing edge, with padded zoom bounded to 1–8×. This is preview navigation only: coordinates, selection, measurements and edit history are unchanged. Desktop/mobile browser checks cover both ordinary and closing edges, endpoint visibility, midpoint centering, unchanged geometry/selection and Fit outline recovery.
 
 Selected-edge identification: the map highlights the edge from the selected corner to the next corner and labels its endpoints, including the closing edge. The highlight and Fit selected edge share the same projected endpoints; the overlay does not intercept pointer edits. Browser coverage checks endpoint alignment on both desktop and mobile.
+
+Measurement table navigation: selecting a row’s edge button updates the geographic map highlight and selected corner without changing measurements or geometry. Keyboard browser coverage selects both an ordinary and closing edge. Selection controls respect active placement and unapplied coordinate drafts.
