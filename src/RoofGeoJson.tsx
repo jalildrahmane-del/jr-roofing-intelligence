@@ -1,6 +1,6 @@
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicSinglePitchArea, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -65,7 +65,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {onSave && <button type="button" disabled={saving || importing || !points} onClick={async()=>{if(!points)return;setSaving(true);setError('');try{await onSave(roofGeoJsonExport(points));}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>{saving?'Saving geographic outline…':'Save geographic roof revision'}</button>}
  {onSave && saved != null && <button type="button" disabled={saving} onClick={async()=>{setSaving(true);setError('');try{await onSave(null);}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>Remove saved geographic outline</button>}
  {error&&<p role="alert">{error}</p>}
- {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p><p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p></section>}
+ {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p><p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p><SinglePitchPreview horizontalArea={area}/></section>}
  {distances&&<section aria-label="Preliminary geographic distances"><h4>Preliminary horizontal distances</h4><p>Spherical estimate from imported coordinates; excludes roof slope and elevation. Independently verify before estimating or construction.</p><p>Approximate perimeter: {distances.perimeterMetres.toFixed(2)} m</p><table><thead><tr><th>Edge</th><th>Approximate length (m)</th><th>Initial bearing (° true)</th></tr></thead><tbody>{distances.edges.map((edge,i)=><tr key={edge.from}><td><button type="button" aria-label={`Select roof edge ${edge.from} to ${edge.to}`} aria-pressed={i===edgeIndex} disabled={movingCorner||(coordinateDraftPending&&i!==edgeIndex)} onClick={()=>setSelectedIndex(i)}>{edge.from} → {edge.to}</button></td><td>{edge.metres.toFixed(2)}</td><td>{formatBearing(bearings[i].degrees)}</td></tr>)}</tbody></table><p>Initial spherical bearings run clockwise from true north (0°), following the numbered edge direction, including the closing edge. Not magnetic compass headings or verified survey directions.</p></section>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([geographicOutlineSvg(points,{showEdgeLengths})],{type:'image/svg+xml'}));
@@ -188,4 +188,21 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
  }}>Remove geographic vertex</button>
  {error&&<p role="alert">{error}</p>}
  </details>;
+}
+
+function SinglePitchPreview({horizontalArea}:{horizontalArea:number}) {
+ const [pitch,setPitch]=useState('');
+ let result:number|null=null;
+ let invalid=false;
+ if(pitch.trim()){
+  try {result=geographicSinglePitchArea(horizontalArea,Number(pitch));}
+  catch {invalid=true;}
+ }
+ return <fieldset>
+  <legend>Optional single-pitch preview</legend>
+  <label>Assumed pitch (degrees) <input type="number" min="0" step="any" value={pitch} onChange={e=>setPitch(e.target.value)} aria-invalid={invalid}/></label>
+  {invalid&&<p role="alert">Enter a pitch from 0 to less than 90 degrees.</p>}
+  <p aria-live="polite">{result!==null&&<>Approximate pitched surface: <strong>{result.toFixed(2)}</strong> m²</>}</p>
+  <p>Assumes one uniform pitch across the whole footprint. Gross area before openings or waste. Preview only; the pitch and result are not saved, exported or used in estimates.</p>
+ </fieldset>;
 }

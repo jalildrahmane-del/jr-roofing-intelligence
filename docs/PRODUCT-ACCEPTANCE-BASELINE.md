@@ -123,3 +123,5 @@ Selected-edge identification: the map highlights the edge from the selected corn
 Measurement table navigation: selecting a row’s edge button updates the geographic map highlight and selected corner without changing measurements or geometry. Keyboard browser coverage selects both an ordinary and closing edge. Selection controls respect active placement and unapplied coordinate drafts.
 
 Selected-edge readout: the map controls now show the selected edge’s preliminary horizontal length and initial true bearing, using the same values and rounding as the measurement table. Keyboard/browser coverage checks both ordinary and closing edges at desktop and mobile sizes.
+
+Single-pitch preview: geographic footprint can be converted to an approximate gross surface for one assumed uniform pitch using horizontal area divided by cosine of pitch. It is explicitly preliminary and does not modify saved geometry, exports or estimating quantities. Unit and desktop/mobile browser coverage checks the conversion and rejects invalid pitch. Multi-plane, opening/waste and verified quantity integration remain outstanding.
