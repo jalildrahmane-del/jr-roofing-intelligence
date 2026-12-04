@@ -279,3 +279,12 @@ test('percentage grade matches equivalent angle and rejects invalid or overflowi
  for(const grade of [-1,Infinity,NaN]) assert.throws(()=>geographicSingleGradeArea(100,grade));
  assert.throws(()=>geographicSingleGradeArea(Number.MAX_VALUE,100));
 });
+
+test('pitch preview review record reopens only its validated boundary', async () => {
+ const {geographicPitchPreviewRecord,parseGeographicImport}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[-0.4,52],[-0.399,52],[-0.399,52.001],[-0.4,52.001]];
+ const record=geographicPitchPreviewRecord(points,'percent',100);
+ const reopen=(overrides:object)=>parseGeographicImport(JSON.stringify({...record,...overrides}));
+ assert.deepEqual(reopen({assumedPitch:{unit:'degrees',value:999},grossSurfaceAreaM2:-1,approved:true}),points);
+ for(const fields of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{boundary:null}]) assert.throws(()=>reopen(fields));
+});
