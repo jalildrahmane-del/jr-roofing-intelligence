@@ -154,8 +154,10 @@ try {
         const vertices=svg.querySelector('polygon').getAttribute('points').split(' ').map(pair=>pair.split(',').map(Number));
         const [x,y,w,h]=svg.getAttribute('viewBox').split(' ').map(Number);
         const a=vertices[index],b=vertices[(index+1)%vertices.length];
-        return {center:[x+w/2,y+h/2],expected:[(a[0]+b[0])/2,(a[1]+b[1])/2],visible:[a,b].every(p=>p[0]>=x&&p[0]<=x+w&&p[1]>=y&&p[1]<=y+h)};
+        const highlight=svg.querySelector('line[aria-label]');
+        return {highlight:['x1','y1','x2','y2'].map(key=>Number(highlight.getAttribute(key))),ends:[...a,...b],center:[x+w/2,y+h/2],expected:[(a[0]+b[0])/2,(a[1]+b[1])/2],visible:[a,b].every(p=>p[0]>=x&&p[0]<=x+w&&p[1]>=y&&p[1]<=y+h)};
       },corner);
+      assert.deepEqual(edgeView.highlight,edgeView.ends);
       assert.equal(edgeView.visible,true);
       edgeView.center.forEach((value,i)=>assert.ok(Math.abs(value-edgeView.expected[i])<1e-9));
       assert.deepEqual(await geoPreview.locator("li").allTextContents(),edgeBefore);
