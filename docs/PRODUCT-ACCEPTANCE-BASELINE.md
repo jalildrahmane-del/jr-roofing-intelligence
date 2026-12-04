@@ -121,3 +121,5 @@ Selected-edge inspection: Fit selected edge centers the selected corner and its 
 Selected-edge identification: the map highlights the edge from the selected corner to the next corner and labels its endpoints, including the closing edge. The highlight and Fit selected edge share the same projected endpoints; the overlay does not intercept pointer edits. Browser coverage checks endpoint alignment on both desktop and mobile.
 
 Measurement table navigation: selecting a row’s edge button updates the geographic map highlight and selected corner without changing measurements or geometry. Keyboard browser coverage selects both an ordinary and closing edge. Selection controls respect active placement and unapplied coordinate drafts.
+
+Selected-edge readout: the map controls now show the selected edge’s preliminary horizontal length and initial true bearing, using the same values and rounding as the measurement table. Keyboard/browser coverage checks both ordinary and closing edges at desktop and mobile sizes.

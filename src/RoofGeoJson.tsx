@@ -1,6 +1,7 @@
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
 import {geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
  const [movingCorner,setMovingCorner]=useState(false);
@@ -27,6 +28,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const projectedCorners=useMemo(()=>outline?outline.split(' ').map(pair=>pair.split(',').map(Number)):[],[outline]);
  const edgeIndex=Math.min(selectedIndex,projectedCorners.length-1);
  const edgeStart=projectedCorners[edgeIndex],edgeEnd=projectedCorners[(edgeIndex+1)%projectedCorners.length];
+ const selectedDistance=distances?.edges[edgeIndex],selectedBearing=bearings[edgeIndex];
  const area=useMemo(()=>points?geographicArea(points):null,[points]);
  const imageFrame=useMemo(()=>{try{return points&&imagery?geographicImageFrame(points,imagery.bounds):null;}catch{return null;}},[points,imagery]);
  const hadImageFrame=useRef(false);
@@ -64,7 +66,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {onSave && saved != null && <button type="button" disabled={saving} onClick={async()=>{setSaving(true);setError('');try{await onSave(null);}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>Remove saved geographic outline</button>}
  {error&&<p role="alert">{error}</p>}
  {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p><p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p></section>}
- {distances&&<section aria-label="Preliminary geographic distances"><h4>Preliminary horizontal distances</h4><p>Spherical estimate from imported coordinates; excludes roof slope and elevation. Independently verify before estimating or construction.</p><p>Approximate perimeter: {distances.perimeterMetres.toFixed(2)} m</p><table><thead><tr><th>Edge</th><th>Approximate length (m)</th><th>Initial bearing (° true)</th></tr></thead><tbody>{distances.edges.map((edge,i)=><tr key={edge.from}><td><button type="button" aria-label={`Select roof edge ${edge.from} to ${edge.to}`} aria-pressed={i===edgeIndex} disabled={movingCorner||(coordinateDraftPending&&i!==edgeIndex)} onClick={()=>setSelectedIndex(i)}>{edge.from} → {edge.to}</button></td><td>{edge.metres.toFixed(2)}</td><td>{((Math.round(bearings[i].degrees*10)%3600)/10).toFixed(1)}</td></tr>)}</tbody></table><p>Initial spherical bearings run clockwise from true north (0°), following the numbered edge direction, including the closing edge. Not magnetic compass headings or verified survey directions.</p></section>}
+ {distances&&<section aria-label="Preliminary geographic distances"><h4>Preliminary horizontal distances</h4><p>Spherical estimate from imported coordinates; excludes roof slope and elevation. Independently verify before estimating or construction.</p><p>Approximate perimeter: {distances.perimeterMetres.toFixed(2)} m</p><table><thead><tr><th>Edge</th><th>Approximate length (m)</th><th>Initial bearing (° true)</th></tr></thead><tbody>{distances.edges.map((edge,i)=><tr key={edge.from}><td><button type="button" aria-label={`Select roof edge ${edge.from} to ${edge.to}`} aria-pressed={i===edgeIndex} disabled={movingCorner||(coordinateDraftPending&&i!==edgeIndex)} onClick={()=>setSelectedIndex(i)}>{edge.from} → {edge.to}</button></td><td>{edge.metres.toFixed(2)}</td><td>{formatBearing(bearings[i].degrees)}</td></tr>)}</tbody></table><p>Initial spherical bearings run clockwise from true north (0°), following the numbered edge direction, including the closing edge. Not magnetic compass headings or verified survey directions.</p></section>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([geographicOutlineSvg(points,{showEdgeLengths})],{type:'image/svg+xml'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-outline.svg';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -113,7 +115,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [x,y]=edgeStart,[nx,ny]=edgeEnd;
  setCentre({x:(x+nx)/2,y:(y+ny)/2});setZoom(Math.max(1,Math.min(8,300/(1.4*Math.max(Math.abs(nx-x),Math.abs(ny-y))))));
  }}>Fit selected edge</button>
- <span>Selected edge: {edgeIndex+1} → {(edgeIndex+1)%projectedCorners.length+1}</span>
+ <p aria-live="polite">{selectedDistance&&selectedBearing&&<>Selected edge: {selectedDistance.from} → {selectedDistance.to}. Approximate horizontal length: {selectedDistance.metres.toFixed(2)} m. Initial bearing: {formatBearing(selectedBearing.degrees)}° true.</>}</p>
  <button type="button" onClick={fitView}>Fit outline</button>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
  <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&movingCorner){e.preventDefault();setMovingCorner(false);setError('');}}} onClick={e=>{
