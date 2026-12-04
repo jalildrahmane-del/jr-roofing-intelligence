@@ -152,6 +152,14 @@ try {
     const openings=pitchPreview.getByLabel("Total opening area measured on the roof surface (m²)");
     await openings.fill("10");
     assert.equal(await pitchPreview.getByText(/Approximate net surface after openings:/).locator("strong").textContent(),(pitched-10).toFixed(2));
+    const waste=pitchPreview.getByLabel("Optional waste allowance (%)");
+    const areaWithWaste=pitchPreview.getByText(/Approximate area including waste:/);
+    await waste.fill("10");
+    assert.ok(Math.abs(Number(await areaWithWaste.locator("strong").textContent())-(pitched-10)*1.1)<0.02);
+    await waste.fill("101");
+    assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    assert.equal(await areaWithWaste.count(),0);
+    await waste.fill("");
     await openings.fill(String(pitched+10));
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
     assert.equal(await pitchPreview.getByText(/Approximate net surface after openings:/).count(),0);
