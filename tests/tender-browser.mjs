@@ -207,6 +207,17 @@ try {
     assert.ok(Math.abs(Number(await openings.inputValue())-(10+2*Math.PI))<1e-9);
     await undoOpening.click();
     assert.equal(await openings.inputValue(),"10");
+    const subtractOpening=pitchPreview.getByRole("button",{name:"Subtract calculated area from opening deduction"});
+    await firstAxis.fill("4000");
+    await secondAxis.fill("4000");
+    assert.equal(await subtractOpening.isDisabled(),true);
+    await firstAxis.fill("2000");
+    await secondAxis.fill("2000");
+    await subtractOpening.click();
+    assert.ok(Math.abs(Number(await openings.inputValue())-(10-Math.PI))<1e-9);
+    assert.equal(await subtractOpening.isDisabled(),true);
+    await undoOpening.click();
+    assert.equal(await openings.inputValue(),"10");
     await openings.fill("11");
     assert.equal(await undoOpening.count(),0);
     await openings.fill("10");

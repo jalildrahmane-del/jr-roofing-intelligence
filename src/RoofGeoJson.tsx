@@ -258,6 +258,10 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
  const valid=dimensions.every(value=>Number.isFinite(value)&&value>0)&&Number.isSafeInteger(quantity)&&quantity>0&&Number.isFinite(area)&&area>0&&area<=grossArea;
  const combined=currentArea+area;
  const canAdd=valid&&Number.isFinite(currentArea)&&currentArea>=0&&combined<=grossArea;
+ const remaining=currentArea-area;
+ const canSubtract=valid&&Number.isFinite(currentArea)&&currentArea<=grossArea&&remaining>=0;
+ const applyAndClear=(next:number)=>{onApply(next);setLength('');setWidth('');setCount('1');};
+
  return <details>
   <summary>Calculate area for matching openings</summary>
   <label>Opening shape <select value={shape} onChange={e=>{setShape(e.target.value==='circle'?'circle':e.target.value==='ellipse'?'ellipse':'rectangle');setLength('');setWidth('');}}>
@@ -271,8 +275,9 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
   <label>Number of matching openings <input type="number" min="1" step="1" value={count} onChange={e=>setCount(e.target.value)}/></label>
   {valid&&<p>Combined opening area: {area.toFixed(2)} m²</p>}
   <button type="button" disabled={!valid} onClick={()=>{if(valid)onApply(area);}}>Use calculated opening area</button>
-  <button type="button" disabled={!canAdd} onClick={()=>{if(canAdd){onApply(combined);setLength('');setWidth('');setCount('1');}}}>Add calculated area to opening deduction</button>
+  <button type="button" disabled={!canAdd} onClick={()=>{if(canAdd)applyAndClear(combined);}}>Add calculated area to opening deduction</button>
+  <button type="button" disabled={!canSubtract} onClick={()=>{if(canSubtract)applyAndClear(remaining);}}>Subtract calculated area from opening deduction</button>
   {valid&&!canAdd&&<p>Adding this group requires a valid current deduction and a combined area no greater than gross surface.</p>}
-  <p>Use positive roof-plane dimensions and a whole number of openings. The total cannot exceed gross surface area. Use replaces the current deduction. Add combines this group with the current deduction and clears its dimensions to prevent an accidental repeat.</p>
+  <p>Use positive roof-plane dimensions and a whole number of openings. The total cannot exceed gross surface area. Use replaces the current deduction. Add or Subtract adjusts the current deduction and clears the dimensions to prevent an accidental repeat. Subtract cannot make the deduction negative.</p>
  </details>;
 }
