@@ -196,6 +196,17 @@ try {
     assert.ok(Math.abs(Number(await openings.inputValue())-(10+Math.PI))<1e-9);
     await undoOpening.click();
     assert.equal(await openings.inputValue(),"10");
+    await openingShape.selectOption("ellipse");
+    const firstAxis=pitchPreview.getByLabel("First full axis along roof (mm)");
+    const secondAxis=pitchPreview.getByLabel("Second full axis along roof (mm)");
+    assert.equal(await firstAxis.inputValue(),"");
+    await firstAxis.fill("4000");
+    assert.equal(await addOpeningArea.isDisabled(),true);
+    await secondAxis.fill("2000");
+    await addOpeningArea.click();
+    assert.ok(Math.abs(Number(await openings.inputValue())-(10+2*Math.PI))<1e-9);
+    await undoOpening.click();
+    assert.equal(await openings.inputValue(),"10");
     await openings.fill("11");
     assert.equal(await undoOpening.count(),0);
     await openings.fill("10");
