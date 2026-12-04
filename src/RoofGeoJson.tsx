@@ -1,6 +1,6 @@
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -207,9 +207,12 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
  const invalidOpenings=result!==null&&openings!==''&&(!Number.isFinite(openingArea)||openingArea<0||openingArea>result);
  const netArea=result===null||invalidOpenings?null:result-openingArea;
  const wastePercent=Number(waste);
- const withWaste=netArea===null?null:netArea*(1+wastePercent/100);
- const invalidWaste=waste!==''&&(!Number.isFinite(wastePercent)||wastePercent<0||wastePercent>100||(withWaste!==null&&!Number.isFinite(withWaste)));
-
+ let withWaste:number|null=null;
+ let invalidWaste=false;
+ if(netArea!==null&&waste!==''){
+  try {withWaste=geographicWasteAdjustedArea(netArea,wastePercent);}
+  catch {invalidWaste=true;}
+ }
  return <fieldset>
   <legend>Optional single-pitch preview</legend>
   <label>Pitch input unit <select value={unit} onChange={e=>{setUnit(e.target.value==='rise-per-12'?'rise-per-12':e.target.value==='percent'?'percent':'degrees');setPitch('');}}>
@@ -227,11 +230,11 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   {netArea!==null&&<>
    <label>Optional waste allowance (%) <input type="number" min="0" max="100" step="any" value={waste} onChange={e=>setWaste(e.target.value)} aria-invalid={invalidWaste}/></label>
    {invalidWaste?<p role="alert">Enter a waste allowance between 0% and 100% that keeps the result within range.</p>:waste!==''&&withWaste!==null&&<p aria-live="polite">Approximate area including waste: <strong>{withWaste.toFixed(2)}</strong> m²</p>}
-   <p>Applies to the surface remaining after entered openings. Preview only; excludes product coverage and pack rounding. Waste is not saved or downloaded.</p>
+   <p>Applies to the surface remaining after entered openings. Preview only; excludes product coverage and pack rounding. The allowance and result are included in the review download when entered, but are not saved to the project.</p>
   </>}
-  <button type="button" disabled={importing||result===null||invalidOpenings} onClick={()=>{
-   if(importing||result===null||invalidOpenings)return;
-   const record=geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea);
+  <button type="button" disabled={importing||result===null||invalidOpenings||invalidWaste} onClick={()=>{
+   if(importing||result===null||invalidOpenings||invalidWaste)return;
+   const record=geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea,waste===''?undefined:wastePercent);
    const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
    const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-pitch-preview.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }}>Download preliminary pitch preview JSON</button>

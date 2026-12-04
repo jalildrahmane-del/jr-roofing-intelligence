@@ -247,19 +247,27 @@ export function geographicAssumedPitchArea(horizontalAreaM2:number,unit:Geograph
  return area;
 }
 
-export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number,openingSurfaceAreaM2?:number) {
+export function geographicWasteAdjustedArea(netAreaM2:number,wastePercent:number):number {
+ const adjusted=netAreaM2*(1+wastePercent/100);
+ if(!Number.isFinite(netAreaM2)||netAreaM2<0||!Number.isFinite(wastePercent)||wastePercent<0||wastePercent>100||!Number.isFinite(adjusted))throw Error('Invalid waste allowance or surface area.');
+ return adjusted;
+}
+
+export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number,openingSurfaceAreaM2?:number,wasteAllowancePercent?:number) {
  const outline=roofGeoJsonExport(points);
  const validated=parseRoofGeoJson(outline);
  const horizontalAreaM2=geographicArea(validated);
  const grossSurfaceAreaM2=geographicAssumedPitchArea(horizontalAreaM2,unit,value);
  if(openingSurfaceAreaM2!==undefined&&(!Number.isFinite(openingSurfaceAreaM2)||openingSurfaceAreaM2<0||openingSurfaceAreaM2>grossSurfaceAreaM2))throw Error('Opening area must be between zero and gross roof surface.');
 
+ const areaIncludingWasteM2=wasteAllowancePercent===undefined?undefined:geographicWasteAdjustedArea(grossSurfaceAreaM2-(openingSurfaceAreaM2??0),wasteAllowancePercent);
  return {
   format:'jr-geographic-pitch-preview',version:1,status:'preliminary-unverified',
   crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(outline),
   assumedPitch:{unit,value},horizontalAreaM2,grossSurfaceAreaM2,
   ...(openingSurfaceAreaM2===undefined?{}:{openingSurfaceAreaM2,netSurfaceAreaM2:grossSurfaceAreaM2-openingSurfaceAreaM2}),
+  ...(wasteAllowancePercent===undefined?{}:{wasteAllowancePercent,areaIncludingWasteM2}),
   method:'Spherical horizontal footprint adjusted for one uniform pitch.',
-  limitations:['User-supplied pitch; no independent verification.','Gross area is before deductions; any net area subtracts only the user-entered roof-plane openings. Waste is excluded.','Not approved for estimating or construction.'],
+  limitations:['User-supplied pitch; no independent verification.','Gross area is before deductions; any net area subtracts only the user-entered roof-plane openings. Any waste-adjusted area uses only the entered allowance and excludes product coverage and pack rounding.','Not approved for estimating or construction.'],
  };
 }
