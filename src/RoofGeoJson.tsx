@@ -195,6 +195,7 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
 function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:number;points:[number,number][];importing:boolean}) {
  const [pitch,setPitch]=useState('');
  const [openings,setOpenings]=useState('');
+ const [previousOpenings,setPreviousOpenings]=useState<string|null>(null);
  const [waste,setWaste]=useState('');
  const [unit,setUnit]=useState<GeographicPitchUnit>('degrees');
  let result:number|null=null;
@@ -223,11 +224,12 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   {invalid&&<p role="alert">{unit==='degrees'?'Enter a pitch from 0 to less than 90 degrees.':unit==='percent'?'Enter a non-negative percentage grade within the calculation range.':'Enter a non-negative rise within the calculation range.'}</p>}
   <p aria-live="polite">{result!==null&&<>Approximate pitched surface: <strong>{result.toFixed(2)}</strong> m²</>}</p>
   {result!==null&&<>
-   <label>Total opening area measured on the roof surface (m²) <input type="number" min="0" step="any" value={openings} onChange={e=>setOpenings(e.target.value)} aria-invalid={invalidOpenings}/></label>
+   <label>Total opening area measured on the roof surface (m²) <input type="number" min="0" step="any" value={openings} onChange={e=>{setOpenings(e.target.value);setPreviousOpenings(null);}} aria-invalid={invalidOpenings}/></label>
    {invalidOpenings?<p role="alert">Opening area must be between zero and the gross pitched surface area.</p>:openings!==''&&<p aria-live="polite">Approximate net surface after openings: <strong>{(result-openingArea).toFixed(2)}</strong> m²</p>}
    <p>Enter the combined area of openings in the roof plane. The net preview excludes waste and is included in the review download when supplied. It is not saved to the project or used in estimates.</p>
   </>}
-  {result!==null&&<RectangularOpeningCalculator grossArea={result} currentArea={openingArea} onApply={area=>setOpenings(String(area))}/>}
+  {result!==null&&<RectangularOpeningCalculator grossArea={result} currentArea={openingArea} onApply={area=>{if(Number(openings)!==area){setPreviousOpenings(openings);setOpenings(String(area));}}}/>}
+  {result!==null&&previousOpenings!==null&&<button type="button" onClick={()=>{setOpenings(previousOpenings);setPreviousOpenings(null);}}>Undo last calculated opening deduction</button>}
   {netArea!==null&&<>
    <label>Optional waste allowance (%) <input type="number" min="0" max="100" step="any" value={waste} onChange={e=>setWaste(e.target.value)} aria-invalid={invalidWaste}/></label>
    {invalidWaste?<p role="alert">Enter a waste allowance between 0% and 100% that keeps the result within range.</p>:waste!==''&&withWaste!==null&&<p aria-live="polite">Approximate area including waste: <strong>{withWaste.toFixed(2)}</strong> m²</p>}
