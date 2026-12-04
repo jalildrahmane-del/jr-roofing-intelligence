@@ -153,3 +153,5 @@ Opening calculator corrections: Undo last calculated opening deduction restores 
 Opening-area calculator supports circular groups using roof-plane diameter and count. Shape changes discard previous dimensions; circular groups can be added to rectangular deductions and undone. Desktop/mobile checks verify the circle calculation and undo. No automatic opening detection or estimate adoption.
 
 Opening calculator accepts metres or millimetres for roof-plane dimensions while keeping deductions in square metres. Switching units clears dimensions to avoid silently reinterpreting values. Desktop/mobile browser checks confirm a 2,000 mm diameter produces the same deduction as 2 m.
+
+The opening calculator accepts elliptical roof-plane openings using both full axes and a whole count. The area can be added or used as a replacement under the existing gross-area limit. Desktop/mobile tests check millimetre dimensions, missing axes, combined deduction and undo.
