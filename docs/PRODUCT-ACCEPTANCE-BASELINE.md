@@ -133,3 +133,5 @@ Pitch preview review record: separate versioned JSON captures the validated WGS8
 Pitch review round trip: reopen a version 1 preliminary WGS84 pitch preview record via geographic file or paste import. Only its validated boundary is used; pitch assumptions, recorded totals and extra approval fields are ignored. Unit coverage checks wrong schema/status/CRS and invalid boundary; desktop/mobile browser coverage pastes the downloaded record and confirms the pitch input is not populated.
 
 Pitch preview accepts rise over 12 horizontal units (e.g. 6:12 is 50% grade). The download preserves the selected unit and entered rise. Unit and desktop/mobile browser checks cover conversion and unit switching; the result remains preliminary and separate from estimating.
+
+Pitch assumptions reset when a different boundary is imported, a saved boundary is restored, or an edit is undone/redone. This prevents the previous roof’s pitch from silently producing a downloadable quantity for a different outline. Direct corner adjustments retain the assumption and recalculate the preview. Desktop/mobile browser checks cover replacement and undo.

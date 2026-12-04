@@ -185,6 +185,18 @@ try {
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),pitchBoundaryBefore);
     assert.equal(await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).inputValue(),"");
     assert.equal(await pitchInput.inputValue(),"");
+    await pitchInput.fill("60");
+    const replacement=structuredClone(pitchRecord);
+    replacement.boundary.geometry.coordinates[0]=replacement.boundary.geometry.coordinates[0].map(([lon,lat])=>[lon+0.001,lat]);
+    await geoPreview.getByLabel("GeoJSON boundary text",{exact:true}).fill(JSON.stringify(replacement));
+    await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).click();
+    assert.notDeepEqual(await geoPreview.locator("li").allTextContents(),pitchBoundaryBefore);
+    assert.equal(await pitchInput.inputValue(),"");
+    assert.equal(await pitchDownloadButton.isDisabled(),true);
+    await pitchInput.fill("45");
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),pitchBoundaryBefore);
+    assert.equal(await pitchInput.inputValue(),"");
     await pasteBoundary.click();
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
