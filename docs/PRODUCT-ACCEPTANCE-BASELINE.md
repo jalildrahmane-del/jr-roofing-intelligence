@@ -145,3 +145,5 @@ Optional waste allowance preview applies a 0–100% user input to pitched surfac
 Pitch review downloads preserve optional waste percentage and adjusted area; the calculation uses the same post-deduction basis as the preview. Invalid waste blocks download. Desktop/mobile checks inspect the file and confirm invalid allowance handling. Import still restores only validated geometry.
 
 Rectangular-opening calculator uses measured roof-plane length × width × whole count. Applying the result replaces the current opening deduction; invalid totals cannot be applied. Desktop/mobile tender checks exercise fractional-count rejection, correct calculation and updated net area. No estimating adoption or persisted opening geometry.
+
+Rectangular openings can be added in groups with different dimensions. Add combines the group with the current deduction, rejects totals above the gross roof surface and clears the dimension inputs after applying. Replace remains available. Desktop/mobile tests cover accumulation, over-limit totals and duplicate-click protection.
