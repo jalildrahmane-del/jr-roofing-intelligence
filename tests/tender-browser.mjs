@@ -143,6 +143,16 @@ try {
     const bearingRows=geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr");
     assert.deepEqual(await bearingRows.locator("td:nth-child(3)").allTextContents(),["90.0","0.0","270.0","180.0"]);
     await geoPreview.getByText(/Initial spherical bearings run clockwise from true north/).waitFor();
+    const pitchPreview=geoPreview.getByRole("group",{name:"Optional single-pitch preview"});
+    const pitchInput=pitchPreview.getByLabel("Assumed pitch (degrees)");
+    await pitchInput.fill("60");
+    const horizontal=Number(await geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").first().textContent());
+    const pitched=Number(await pitchPreview.locator("strong").textContent());
+    assert.ok(Math.abs(pitched-2*horizontal)<0.02);
+    await pitchInput.fill("90");
+    assert.equal(await pitchPreview.getByRole("alert").count(),1);
+    assert.equal(await pitchPreview.locator("strong").count(),0);
+    await pitchInput.fill("");
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();

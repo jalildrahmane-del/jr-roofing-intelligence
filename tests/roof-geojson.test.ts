@@ -262,3 +262,11 @@ test('map positions invert the local projection without mutating the boundary',(
  assert.throws(()=>geographicCoordinateAt(points,NaN,0));assert.throws(()=>geographicCoordinateAt(points,1e12,1e12));
  }
 });
+
+test('single-pitch area uses horizontal projection and rejects invalid inputs', async () => {
+ const {geographicSinglePitchArea}=await import('../src/roof-geojson.ts');
+ assert.equal(geographicSinglePitchArea(100,0),100);
+ assert.ok(Math.abs(geographicSinglePitchArea(100,60)-200)<1e-9);
+ for(const pitch of [-1,90,Infinity,NaN]) assert.throws(()=>geographicSinglePitchArea(100,pitch));
+ for(const area of [0,-1,Infinity,NaN]) assert.throws(()=>geographicSinglePitchArea(area,30));
+});

@@ -209,3 +209,14 @@ export function geographicCoordinateAt(points:[number,number][],x:number,y:numbe
  if(!Number.isFinite(longitude)||!Number.isFinite(latitude)||Math.abs(longitude)>180||Math.abs(latitude)>90)throw Error('Map position is outside WGS84 bounds.');
  return [longitude,latitude];
 }
+
+/** Gross surface area assuming this entire footprint has one user-supplied pitch. */
+export function geographicSinglePitchArea(horizontalAreaM2:number,pitchDegrees:number):number {
+ if(!Number.isFinite(horizontalAreaM2)||horizontalAreaM2<=0||
+    !Number.isFinite(pitchDegrees)||pitchDegrees<0||pitchDegrees>=90) {
+  throw new Error('Enter a positive horizontal area and a pitch from 0 to less than 90 degrees.');
+ }
+ const area=horizontalAreaM2/Math.cos(pitchDegrees*Math.PI/180);
+ if(!Number.isFinite(area))throw new Error('The calculated surface area is out of range.');
+ return area;
+}
