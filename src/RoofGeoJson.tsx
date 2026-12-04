@@ -285,6 +285,9 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
 
 function PackCoveragePreview({area}:{area:number}) {
  const [coverage,setCoverage]=useState('');
+ const [stock,setStock]=useState('');
+ const stockCount=Number(stock);
+ const validStock=Number.isSafeInteger(stockCount)&&stockCount>=0;
  const coverageM2=Number(coverage);
  const packs=Math.ceil(area/coverageM2);
  const totalCoverage=packs*coverageM2;
@@ -297,7 +300,10 @@ function PackCoveragePreview({area}:{area:number}) {
    <p>Indicative whole packs: <strong>{packs}</strong></p>
    <p>Coverage from whole packs: <strong>{totalCoverage.toFixed(2)}</strong> m²</p>
    <p>Extra coverage from pack rounding: <strong>{surplus.toFixed(2)}</strong> m²</p>
+   <label>Optional usable packs already on hand <input type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)} aria-invalid={stock!==''&&!validStock}/></label>
+   {stock!==''&&(validStock?<p>Indicative additional packs needed: <strong>{Math.max(0,packs-stockCount)}</strong></p>:<p role="alert">Enter a non-negative whole number of usable packs.</p>)}
+
   </div>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
-  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
+  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
  </details>;
 }

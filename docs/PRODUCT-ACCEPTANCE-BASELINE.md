@@ -161,3 +161,5 @@ Opening calculator can subtract a measured group from the current deduction to c
 Optional whole-pack preview uses user-entered effective coverage and the current net roof area including any waste allowance. Counts round up and reject invalid coverage. Desktop/mobile coverage verifies opening and waste adjustments, rounding and zero-coverage rejection. The result is indicative and stays out of downloads, estimates and orders.
 
 Whole-pack preview now displays total pack coverage and extra coverage due to rounding, measured against roof area after entered openings and any waste allowance. Desktop/mobile browser checks verify both figures and suppress them for invalid coverage. No change to orders, estimates or downloads.
+
+Whole-pack preview optionally accounts for usable packs already on hand with matching coverage. Additional packs are floored at zero; fractional or invalid stock counts suppress the result. Desktop/mobile checks cover stock deduction, surplus and fractional counts. This is an indicative preview and does not adjust inventory, estimates, orders or exports.
