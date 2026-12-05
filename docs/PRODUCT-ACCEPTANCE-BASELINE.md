@@ -193,3 +193,5 @@ A separate preliminary span review JSON records the validated boundary, ordered 
 Span review JSON can be reopened through geographic file or paste import. The version, preliminary status, WGS84 metadata and boundary are validated; recorded span endpoints, lengths, bearings and approval claims never repopulate measurement controls. Unit and desktop/mobile browser checks cover the round trip and invalid records.
 
 Standalone preliminary span SVG places the selected span on the validated roof outline, with its corner numbers, horizontal distance and initial true bearing. The standard outline SVG is unchanged. Unit and desktop/mobile browser checks inspect the annotated download and disabled state without a span. No image pixels or approved quantities are included.
+
+Span target picking: map corner markers can select a span endpoint by click/tap or keyboard without moving the start corner or changing the outline. The start itself is excluded, Escape preserves the previous span, and entering boundary placement exits target picking. Desktop/mobile browser checks cover keyboard selection and cancellation.
