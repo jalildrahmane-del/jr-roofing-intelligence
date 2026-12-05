@@ -288,13 +288,20 @@ export function geographicPitchPreviewRecord(points:[number,number][],unit:Geogr
  };
 }
 
-/** Ground scale of the local spherical preview, not a survey calibration. */
-export function geographicPreviewMetresPerUnit(points:[number,number][]):number {
+/** Approximate horizontal dimensions of a north-aligned box around the outline. */
+export function geographicFootprintExtents(points:[number,number][]) {
  const valid=parseRoofGeoJson(roofGeoJsonExport(points));
  const xs=valid.map(p=>p[0]),ys=valid.map(p=>p[1]);
  const south=Math.min(...ys),north=Math.max(...ys);
  const width=(Math.max(...xs)-Math.min(...xs))*Math.cos((south+north)*Math.PI/360);
- return Math.max(width,north-south)*Math.PI/180*6371008.8/260;
+ const metresPerDegree=Math.PI/180*6371008.8;
+ return {eastWestMetres:width*metresPerDegree,northSouthMetres:(north-south)*metresPerDegree};
+}
+
+/** Ground scale of the local spherical preview, not a survey calibration. */
+export function geographicPreviewMetresPerUnit(points:[number,number][]):number {
+ const {eastWestMetres,northSouthMetres}=geographicFootprintExtents(points);
+ return Math.max(eastWestMetres,northSouthMetres)/260;
 }
 
 /** Standalone preliminary evidence for a selected corner span. */

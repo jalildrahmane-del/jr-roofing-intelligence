@@ -380,6 +380,8 @@ try {
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
+    assert.match(await geoPreview.getByText(/^Approximate north-aligned footprint extents:/).textContent(),
+      /[0-9.]+ m east–west × [0-9.]+ m north–south/);
     const spanSelect=geoPreview.getByLabel("Measure span to corner");
     const pickSpan=geoPreview.getByRole("button",{name:"Pick span target on map"});
     await pickSpan.click();
