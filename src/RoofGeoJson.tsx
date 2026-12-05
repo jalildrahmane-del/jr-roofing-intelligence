@@ -143,6 +143,13 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   if(importing||!spanEnd||spanTarget===null)return;
   downloadPreviewJson('preliminary-roof-span-review.json',geographicSpanReviewRecord(points,edgeIndex,spanTarget));
  }}>Download preliminary span review JSON</button>
+ <button type="button" disabled={importing||!spanEnd} onClick={()=>{
+  if(importing||!spanEnd||spanTarget===null)return;
+  const svg=geographicOutlineSvg(points,{span:{fromIndex:edgeIndex,toIndex:spanTarget}});
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  const link=document.createElement('a');link.href=url;link.download='preliminary-roof-span.svg';
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }}>Download preliminary span SVG</button>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
  <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&movingCorner){e.preventDefault();setMovingCorner(false);setError('');}}} onClick={e=>{
  if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;

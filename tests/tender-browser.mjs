@@ -407,6 +407,13 @@ try {
     assert.deepEqual(spanReview.from.coordinate,moveOriginal[2].split(", ").map(Number));
     assert.deepEqual(spanReview.to.coordinate,moveOriginal[0].split(", ").map(Number));
     assert.equal(spanReview.horizontalDistanceMetres.toFixed(2),Number.parseFloat(span).toFixed(2));
+    const spanSvgButton=geoPreview.getByRole("button",{name:"Download preliminary span SVG"});
+    const [spanSvg]=await Promise.all([page.waitForEvent("download"),spanSvgButton.click()]);
+    assert.equal(spanSvg.suggestedFilename(),"preliminary-roof-span.svg");
+    const spanDrawing=readFileSync(await spanSvg.path(),"utf8");
+    assert.ok(spanDrawing.includes('aria-label="Preliminary measured span"'));
+    assert.ok(spanDrawing.includes("Preliminary span 3 → 1: ~"+spanReview.horizontalDistanceMetres.toFixed(2)+" m horizontal"));
+
 
     await spanSelect.selectOption("3");
     const selectedEdgeReadout=await geoPreview.getByText(/^Selected edge: 3 → 4/).textContent();
@@ -418,6 +425,7 @@ try {
     assert.equal(await spanLine.count(),0);
     assert.equal(await fitSpan.isDisabled(),true);
     assert.equal(await spanDownloadButton.isDisabled(),true);
+    assert.equal(await spanSvgButton.isDisabled(),true);
     await pasteBoundary.click();
     const pastedSpan=geoPreview.getByLabel("GeoJSON boundary text",{exact:true});
     await pastedSpan.fill(JSON.stringify({...spanReview,horizontalDistanceMetres:999999,initialBearingDegreesTrue:-1}));
