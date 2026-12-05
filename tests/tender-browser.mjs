@@ -240,8 +240,16 @@ try {
     const needed=pitchPreview.getByText(/^Indicative additional packs needed:/);
     await stock.fill("2");
     assert.equal(await needed.locator("strong").textContent(),String(expectedPacks-2));
+    const price=pitchPreview.getByLabel("Optional pack price excluding VAT (£)");
+    const packCost=pitchPreview.getByText(/^Indicative cost for additional packs:/);
+    await price.fill("12.35");
+    assert.equal(await packCost.locator("strong").textContent(),"£"+((expectedPacks-2)*12.35).toFixed(2));
     await stock.fill(String(expectedPacks+1));
     assert.equal(await needed.locator("strong").textContent(),"0");
+    assert.equal(await packCost.locator("strong").textContent(),"£0.00");
+    await price.fill("1.234");
+    assert.equal(await packCost.count(),0);
+    await price.fill("");
     await stock.fill("1.5");
     assert.equal(await needed.count(),0);
     assert.equal(await pitchPreview.getByRole("alert").count(),1);

@@ -286,10 +286,15 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
 function PackCoveragePreview({area}:{area:number}) {
  const [coverage,setCoverage]=useState('');
  const [stock,setStock]=useState('');
+ const [price,setPrice]=useState('');
  const stockCount=Number(stock);
  const validStock=Number.isSafeInteger(stockCount)&&stockCount>=0;
  const coverageM2=Number(coverage);
  const packs=Math.ceil(area/coverageM2);
+ const additionalPacks=Math.max(0,packs-stockCount);
+ const pricePence=Math.round(Number(price)*100);
+ const costPence=additionalPacks*pricePence;
+ const validPrice=/^\d+(\.\d{1,2})?$/.test(price)&&Number.isSafeInteger(pricePence)&&Number.isSafeInteger(costPence);
  const totalCoverage=packs*coverageM2;
  const surplus=Math.max(0,totalCoverage-area);
  const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs)&&Number.isFinite(totalCoverage);
@@ -301,8 +306,13 @@ function PackCoveragePreview({area}:{area:number}) {
    <p>Coverage from whole packs: <strong>{totalCoverage.toFixed(2)}</strong> m²</p>
    <p>Extra coverage from pack rounding: <strong>{surplus.toFixed(2)}</strong> m²</p>
    <label>Optional usable packs already on hand <input type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)} aria-invalid={stock!==''&&!validStock}/></label>
-   {stock!==''&&(validStock?<p>Indicative additional packs needed: <strong>{Math.max(0,packs-stockCount)}</strong></p>:<p role="alert">Enter a non-negative whole number of usable packs.</p>)}
+   {stock!==''&&(validStock?<p>Indicative additional packs needed: <strong>{additionalPacks}</strong></p>:<p role="alert">Enter a non-negative whole number of usable packs.</p>)}
 
+   {validStock&&<>
+    <label>Optional pack price excluding VAT (£) <input inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} aria-invalid={price!==''&&!validPrice}/></label>
+    {price!==''&&(validPrice?<p>Indicative cost for additional packs: <strong>£{Math.floor(costPence/100)}.{String(costPence%100).padStart(2,'0')}</strong> excluding VAT</p>:<p role="alert">Enter a non-negative price with up to two decimal places and a total within range.</p>)}
+    <p>Blank stock counts as zero. Cost covers packs only and excludes delivery and labour.</p>
+   </>}
   </div>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
   <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
  </details>;
