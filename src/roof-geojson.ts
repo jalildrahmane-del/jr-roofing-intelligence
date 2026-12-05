@@ -65,15 +65,18 @@ export function geographicDistances(points: [number, number][]) {
  return {edges,perimeterMetres:edges.reduce((sum,edge)=>sum+edge.metres,0)};
 }
 
-/** Initial great-circle bearing clockwise from true north, not magnetic heading. */
+/** Initial great-circle bearing from one validated WGS84 point to another. */
+export function geographicPointBearing(a:[number,number],b:[number,number]):number {
+ const rad=Math.PI/180,delta=(b[0]-a[0])*rad;
+ const y=Math.sin(delta)*Math.cos(b[1]*rad);
+ const x=Math.cos(a[1]*rad)*Math.sin(b[1]*rad)-Math.sin(a[1]*rad)*Math.cos(b[1]*rad)*Math.cos(delta);
+ return (Math.atan2(y,x)/rad+360)%360;
+}
+
+/** Initial great-circle bearings clockwise from true north, not magnetic headings. */
 export function geographicBearings(points:[number,number][]) {
- const valid=parseRoofGeoJson(roofGeoJsonExport(points)),rad=Math.PI/180;
- return valid.map((a,i)=>{
-  const b=valid[(i+1)%valid.length],delta=(b[0]-a[0])*rad;
-  const y=Math.sin(delta)*Math.cos(b[1]*rad);
-  const x=Math.cos(a[1]*rad)*Math.sin(b[1]*rad)-Math.sin(a[1]*rad)*Math.cos(b[1]*rad)*Math.cos(delta);
-  return {from:i+1,to:(i+1)%valid.length+1,degrees:(Math.atan2(y,x)/rad+360)%360};
- });
+ const valid=parseRoofGeoJson(roofGeoJsonExport(points));
+ return valid.map((a,i)=>({from:i+1,to:(i+1)%valid.length+1,degrees:geographicPointBearing(a,valid[(i+1)%valid.length])}));
 }
 
 /** Self-contained preliminary record for independent review, not estimate adoption. */

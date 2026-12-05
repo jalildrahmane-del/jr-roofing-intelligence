@@ -322,3 +322,11 @@ test('non-adjacent geographic corners give a direct span, not the sum of edges',
  assert.ok(Math.abs(distance-157.25359)<0.0001);
  assert.ok(distance<geographicDistances(points).edges.slice(0,2).reduce((sum,e)=>sum+e.metres,0));
 });
+
+test('point bearing follows travel from start to target and wraps at true north',async()=>{
+ const {geographicPointBearing}=await import('../src/roof-geojson.ts');
+ assert.equal(geographicPointBearing([0,0],[0,1]),0);
+ assert.equal(geographicPointBearing([0,1],[0,0]),180);
+ assert.equal(geographicPointBearing([0,0],[1,0]),90);
+ assert.equal(geographicPointBearing([1,0],[0,0]),270);
+});
