@@ -940,6 +940,13 @@ try {
     assert.equal(measurementDownload.suggestedFilename(),"preliminary-geographic-measurements.json");
     const measurementRecord=JSON.parse(readFileSync(await measurementDownload.path(),"utf8"));
     assert.equal(measurementRecord.status,"preliminary-unverified");
+    const {eastWestMetres,northSouthMetres}=measurementRecord.northAlignedFootprintExtents;
+    const metresPerDegree=6371008.8*Math.PI/180;
+    assert.ok(Math.abs(eastWestMetres-0.0011*metresPerDegree*Math.cos(51.8005*Math.PI/180))<1e-7);
+    assert.ok(Math.abs(northSouthMetres-0.001*metresPerDegree)<1e-7);
+    const extentText=await geoPreview.getByText(/^Approximate north-aligned footprint extents:/).textContent();
+    assert.ok(extentText.includes(eastWestMetres.toFixed(2)));
+    assert.ok(extentText.includes(northSouthMetres.toFixed(2)));
     assert.equal(measurementRecord.format,"jr-geographic-measurements");
     assert.ok(Math.abs(measurementRecord.footprintAreaSquareMetres-expectedFootprint)<0.0001);
     assert.deepEqual(measurementRecord.geometry.coordinates[0][0],[-0.4001,51.8]);
