@@ -418,6 +418,14 @@ try {
     assert.equal(await spanLine.count(),0);
     assert.equal(await fitSpan.isDisabled(),true);
     assert.equal(await spanDownloadButton.isDisabled(),true);
+    await pasteBoundary.click();
+    const pastedSpan=geoPreview.getByLabel("GeoJSON boundary text",{exact:true});
+    await pastedSpan.fill(JSON.stringify({...spanReview,horizontalDistanceMetres:999999,initialBearingDegreesTrue:-1}));
+    await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).click();
+    assert.equal(await pastedSpan.inputValue(),"");
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    assert.equal(await spanLine.count(),0);
+    await pasteBoundary.click();
     await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
     const scaleBar=moveMap.locator('g[aria-label^="Approximate map scale:"]');
     const initialScale=await scaleBar.getAttribute("aria-label");

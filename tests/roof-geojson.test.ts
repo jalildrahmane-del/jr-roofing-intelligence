@@ -340,3 +340,12 @@ test('span review preserves ordered endpoints and rejects invalid corner selecti
  assert.ok(Math.abs(review.horizontalDistanceMetres-157.25359)<0.0001);
  for(const bad of [2,4,-1,0.5])assert.throws(()=>geographicSpanReviewRecord(points,2,bad));
 });
+
+test('span review import accepts only the validated boundary',async()=>{
+ const {geographicSpanReviewRecord,parseGeographicImport}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0.001,0.001],[0,0.001]];
+ const original=geographicSpanReviewRecord(points,0,2);
+ const read=(data:object)=>parseGeographicImport(JSON.stringify({...original,...data}));
+ assert.deepEqual(read({from:null,to:null,horizontalDistanceMetres:1,initialBearingDegreesTrue:999,approved:true}),points);
+ for(const invalid of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{boundary:null}])assert.throws(()=>read(invalid));
+});
