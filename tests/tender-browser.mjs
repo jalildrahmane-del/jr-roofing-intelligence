@@ -754,6 +754,18 @@ try {
     await geoPreview.getByLabel("Show preliminary edge lengths",{exact:true}).uncheck();
     assert.equal(await edgeLabels.count(),0);
 
+    await diagram.focus();
+    await page.keyboard.press("Home");
+    assert.equal(await diagram.getAttribute("viewBox"),"0 0 300 300");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await diagram.getAttribute("viewBox"),"30 0 300 300");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await diagram.getAttribute("viewBox"),"30 -30 300 300");
+    await page.keyboard.press("Equal");
+    assert.equal(await diagram.getAttribute("viewBox"),"105 45 150 150");
+    await page.keyboard.press("Minus");
+    assert.equal(await diagram.getAttribute("viewBox"),"30 -30 300 300");
+    assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
     const comparisonImage=await diagram.locator("image").getAttribute("href");
     await geoPreview.getByRole("button",{name:"Fit reference image",exact:true}).click();
     const imageView=(await diagram.getAttribute("viewBox")).split(' ').map(Number);
