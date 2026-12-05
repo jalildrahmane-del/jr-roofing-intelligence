@@ -151,7 +151,7 @@ test('measurement CSV retains edge coordinates, numeric precision and preliminar
  const points:[number,number][]=[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.801]];
  const csv=geographicMeasurementCsv(points);
  const rows=csv.trimEnd().split('\r\n').map(row=>row.split(','));
- assert.equal(rows.length,7);
+ assert.equal(rows.length,9);
  assert.ok(rows.every(row=>row.length===17));
  const record=JSON.parse(geographicMeasurementRecord(points));
  record.edges.forEach((edge:any,i:number)=>{
@@ -164,6 +164,13 @@ test('measurement CSV retains edge coordinates, numeric precision and preliminar
  assert.equal(Number(rows[5][7]),record.perimeterMetres);
  assert.equal(Number(rows[6][7]),record.footprintAreaSquareMetres);
  assert.equal(rows[6][8],'m2');
+ for(const [index,direction,value] of [[7,'east_west',record.northAlignedFootprintExtents.eastWestMetres],[8,'north_south',record.northAlignedFootprintExtents.northSouthMetres]] as const){
+  assert.equal(rows[index][0],'footprint_extent_'+direction);
+  assert.deepEqual(rows[index].slice(1,7),['','','','','','']);
+  assert.deepEqual(rows[index].slice(7,10),[String(value),'m',record.methods.footprintExtents]);
+  assert.match(rows[index][13],/enclosing box dimension/);
+  assert.deepEqual(rows[index].slice(14),['','','']);
+ }
  assert.deepEqual(rows[0].slice(14),['initial_bearing_degrees_true','bearing_unit','bearing_method']);
  assert.deepEqual(rows[5].slice(14),['','','']);assert.deepEqual(rows[6].slice(14),['','','']);
  for(const row of rows.slice(1)){

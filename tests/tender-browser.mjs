@@ -956,7 +956,7 @@ try {
     const measurementCsvDownload=await measurementCsvPending;
     assert.equal(measurementCsvDownload.suggestedFilename(),"preliminary-geographic-measurements.csv");
     const measurementRows=readFileSync(await measurementCsvDownload.path(),"utf8").trimEnd().split("\r\n").map(row=>row.split(","));
-    assert.equal(measurementRows.length,measurementRecord.edges.length+3);
+    assert.equal(measurementRows.length,measurementRecord.edges.length+5);
     measurementRecord.edges.forEach((edge,i)=>{
       assert.equal(Number(measurementRows[i+1][7]),edge.metres);
       assert.equal(Number(measurementRows[i+1][14]),measurementRecord.bearings[i].degrees);
@@ -966,8 +966,10 @@ try {
       assert.deepEqual(measurementRows[i+1].slice(3,5).map(Number),measurementRecord.geometry.coordinates[0][i]);
       assert.equal(measurementRows[i+1][11],"preliminary-unverified");
     });
-    assert.equal(Number(measurementRows.at(-2)[7]),measurementRecord.perimeterMetres);
+    assert.equal(Number(measurementRows.at(-4)[7]),measurementRecord.perimeterMetres);
     assert.equal(Number(measurementRows.at(-1)[7]),measurementRecord.footprintAreaSquareMetres);
+    assert.deepEqual(measurementRows.at(-2).slice(7,10),[String(eastWestMetres),"m",measurementRecord.methods.footprintExtents]);
+    assert.deepEqual(measurementRows.at(-1).slice(7,10),[String(northSouthMetres),"m",measurementRecord.methods.footprintExtents]);
     const distancePanel=geoPreview.getByRole("region",{name:"Preliminary geographic distances"});
     assert.deepEqual(measurementRecord.bearings.map(b=>[b.from,b.to]),[[1,2],[2,3],[3,1]]);
     assert.deepEqual(await distancePanel.locator("tbody tr td:nth-child(3)").allTextContents(),measurementRecord.bearings.map(b=>((Math.round(b.degrees*10)%3600)/10).toFixed(1)));
