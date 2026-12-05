@@ -260,11 +260,27 @@ try {
     assert.equal(packReview.packPreview.additionalCostPenceExcludingVat,(expectedPacks-2)*1235);
     assert.equal(packReview.packPreview.packsToBuyWithMinimum,expectedPacks+5);
     assert.equal(packReview.packPreview.costWithMinimumPenceExcludingVat,(expectedPacks+5)*1235);
+    const orderMultiple=pitchPreview.getByLabel("Optional supplier order multiple (packs)");
+    await orderMultiple.fill("4");
+    const packsInMultiples=pitchPreview.getByText(/^Indicative packs to buy in supplier multiples:/);
+    const roundedPacks=Math.ceil((expectedPacks+5)/4)*4;
+    assert.equal(await packsInMultiples.locator("strong").textContent(),String(roundedPacks));
+    const [multipleDownload]=await Promise.all([page.waitForEvent("download"),packDownloadButton.click()]);
+    const multipleReview=JSON.parse(readFileSync(await multipleDownload.path(),"utf8"));
+    assert.equal(multipleReview.packPreview.supplierOrderMultiplePacks,4);
+    assert.equal(multipleReview.packPreview.packsToBuyInSupplierMultiples,roundedPacks);
+    assert.equal(multipleReview.packPreview.costInSupplierMultiplesPenceExcludingVat,roundedPacks*1235);
+
 
     await stock.fill(String(expectedPacks+1));
     assert.equal(await needed.locator("strong").textContent(),"0");
     assert.equal(await packCost.locator("strong").textContent(),"£0.00");
     assert.equal(await packsWithMinimum.locator("strong").textContent(),"0");
+    assert.equal(await packsInMultiples.locator("strong").textContent(),"0");
+    await orderMultiple.fill("1.5");
+    assert.equal(await packDownloadButton.isDisabled(),true);
+    await orderMultiple.fill("");
+
     await supplierMinimum.fill("1.5");
     assert.equal(await packDownloadButton.isDisabled(),true);
     await supplierMinimum.fill("");

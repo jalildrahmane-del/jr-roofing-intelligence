@@ -295,6 +295,7 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
  const [stock,setStock]=useState('');
  const [price,setPrice]=useState('');
  const [minimum,setMinimum]=useState('');
+ const [multiple,setMultiple]=useState('');
  const stockCount=Number(stock);
  const validStock=Number.isSafeInteger(stockCount)&&stockCount>=0;
  const coverageM2=Number(coverage);
@@ -303,10 +304,15 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
  const minimumPacks=Number(minimum);
  const validMinimum=minimum===''||(Number.isSafeInteger(minimumPacks)&&minimumPacks>0);
  const supplierPacks=additionalPacks===0?0:Math.max(additionalPacks,minimumPacks);
+ const orderMultiple=multiple===''?1:Number(multiple);
+ const remainder=supplierPacks%orderMultiple;
+ const roundedSupplierPacks=remainder===0?supplierPacks:supplierPacks+(orderMultiple-remainder);
+ const validMultiple=multiple===''||(Number.isSafeInteger(orderMultiple)&&orderMultiple>0&&Number.isSafeInteger(roundedSupplierPacks));
  const pricePence=parseRoofPackPricePence(price);
  const costPence=additionalPacks*(pricePence??0);
  const supplierCostPence=supplierPacks*(pricePence??0);
- const validPrice=pricePence!==null&&Number.isSafeInteger(costPence)&&(!validMinimum||Number.isSafeInteger(supplierCostPence));
+ const roundedSupplierCostPence=roundedSupplierPacks*(pricePence??0);
+ const validPrice=pricePence!==null&&Number.isSafeInteger(costPence)&&(!validMinimum||Number.isSafeInteger(supplierCostPence))&&(!validMinimum||!validMultiple||Number.isSafeInteger(roundedSupplierCostPence));
  const totalCoverage=packs*coverageM2;
  const surplus=Math.max(0,totalCoverage-area);
  const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs)&&Number.isFinite(totalCoverage);
@@ -314,7 +320,7 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
   <summary>Preview whole packs from product coverage</summary>
   <label>Effective coverage per pack (m²) <input type="number" min="0" step="any" value={coverage} onChange={e=>{
    const next=e.target.value;
-   if(Number(next)!==coverageM2){setStock('');setPrice('');setMinimum('');}
+   if(Number(next)!==coverageM2){setStock('');setPrice('');setMinimum('');setMultiple('');}
    setCoverage(next);
   }} aria-invalid={coverage!==''&&!valid}/></label>
   {coverage!==''&&(valid?<div aria-live="polite">
@@ -327,13 +333,16 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
    {validStock&&<>
     <label>Optional supplier minimum (packs) <input type="number" min="1" step="1" value={minimum} onChange={e=>setMinimum(e.target.value)} aria-invalid={!validMinimum}/></label>
     {!validMinimum?<p role="alert">Enter a positive whole number of packs.</p>:minimum!==''&&<p>Indicative packs to buy with supplier minimum: <strong>{supplierPacks}</strong></p>}
+    <label>Optional supplier order multiple (packs) <input type="number" min="1" step="1" value={multiple} onChange={e=>setMultiple(e.target.value)} aria-invalid={validMinimum&&!validMultiple}/></label>
+    {validMinimum&&(!validMultiple?<p role="alert">Enter a positive whole pack multiple that keeps the order quantity within range.</p>:multiple!==''&&<p>Indicative packs to buy in supplier multiples: <strong>{roundedSupplierPacks}</strong></p>)}
     <label>Optional pack price excluding VAT (£) <input inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} aria-invalid={price!==''&&!validPrice}/></label>
     {price!==''&&(validPrice?<p>Indicative cost for additional packs: <strong>£{Math.floor(costPence/100)}.{String(costPence%100).padStart(2,'0')}</strong> excluding VAT</p>:<p role="alert">Enter a non-negative price with up to two decimal places and a total within range.</p>)}
     {minimum!==''&&validMinimum&&validPrice&&<p>Indicative cost with supplier minimum: <strong>£{Math.floor(supplierCostPence/100)}.{String(supplierCostPence%100).padStart(2,'0')}</strong> excluding VAT</p>}
+    {multiple!==''&&validMinimum&&validMultiple&&validPrice&&<p>Indicative cost in supplier multiples: <strong>£{Math.floor(roundedSupplierCostPence/100)}.{String(roundedSupplierCostPence%100).padStart(2,'0')}</strong> excluding VAT</p>}
     <p>Blank stock counts as zero. Cost covers packs only and excludes delivery and labour.</p>
    </>}
-   <button type="button" disabled={importing||!validStock||!validMinimum||(price!==''&&!validPrice)} onClick={()=>{
-    if(importing||!valid||!validStock||!validMinimum||(price!==''&&!validPrice))return;
+   <button type="button" disabled={importing||!validStock||!validMinimum||!validMultiple||(price!==''&&!validPrice)} onClick={()=>{
+    if(importing||!valid||!validStock||!validMinimum||!validMultiple||(price!==''&&!validPrice))return;
     downloadPreviewJson('preliminary-roof-pack-review.json',{
      ...reviewRecord(),
      packPreview:{
@@ -341,11 +350,12 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
       totalCoverageM2:totalCoverage,extraCoverageM2:surplus,usablePacksOnHand:stockCount,additionalPacks,
       ...(price===''?{}:{currency:'GBP',packPricePenceExcludingVat:pricePence,additionalCostPenceExcludingVat:costPence}),
       ...(minimum===''?{}:{supplierMinimumPacks:minimumPacks,packsToBuyWithMinimum:supplierPacks,...(price===''?{}:{costWithMinimumPenceExcludingVat:supplierCostPence})}),
+      ...(multiple===''?{}:{supplierOrderMultiplePacks:orderMultiple,packsToBuyInSupplierMultiples:roundedSupplierPacks,...(price===''?{}:{costInSupplierMultiplesPenceExcludingVat:roundedSupplierCostPence})}),
       limitations:'Indicative only; excludes layout, delivery and labour. Not an approved takeoff, quote or order.',
      },
     });
    }}>Download preliminary pack review JSON</button>
   </div>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
-  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Changing coverage clears the stock count, price and supplier minimum. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. The separate pack review download records this calculation. It does not change estimates or orders.</p>
+  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Changing coverage clears the stock count, price and supplier order rules. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. The separate pack review download records this calculation. It does not change estimates or orders.</p>
  </details>;
 }
