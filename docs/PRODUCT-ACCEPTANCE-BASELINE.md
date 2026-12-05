@@ -195,3 +195,5 @@ Span review JSON can be reopened through geographic file or paste import. The ve
 Standalone preliminary span SVG places the selected span on the validated roof outline, with its corner numbers, horizontal distance and initial true bearing. The standard outline SVG is unchanged. Unit and desktop/mobile browser checks inspect the annotated download and disabled state without a span. No image pixels or approved quantities are included.
 
 Span target picking: map corner markers can select a span endpoint by click/tap or keyboard without moving the start corner or changing the outline. The start itself is excluded, Escape preserves the previous span, and entering boundary placement exits target picking. Desktop/mobile browser checks cover keyboard selection and cancellation.
+
+Reverse measured span swaps its start and target, recalculating the true bearing in the opposite direction while preserving horizontal distance and geometry. It is unavailable while editing a coordinate draft, choosing a target, editing geometry on the map, importing or saving. Desktop/mobile checks verify reversal and recovery.
