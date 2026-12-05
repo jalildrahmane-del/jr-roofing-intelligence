@@ -382,6 +382,22 @@ try {
     const moveOriginal=await geoPreview.locator("li").allTextContents();
     assert.match(await geoPreview.getByText(/^Approximate north-aligned footprint extents:/).textContent(),
       /[0-9.]+ m east–west × [0-9.]+ m north–south/);
+    const boundsToggle=geoPreview.getByRole("checkbox",{name:"Show north-aligned footprint bounds"});
+    const boundsOverlay=moveMap.locator('rect[aria-label="North-aligned footprint bounds"]');
+    assert.equal(await boundsOverlay.count(),0);
+    await boundsToggle.check();
+    const bounds=await boundsOverlay.evaluate(rect=>{
+      const corners=rect.ownerSVGElement.querySelector('polygon').getAttribute('points').split(' ').map(pair=>pair.split(',').map(Number));
+      return {
+        rectangle:['x','y','width','height'].map(key=>Number(rect.getAttribute(key))),
+        extrema:[Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))],
+      };
+    });
+    const [x,y,w,h]=bounds.rectangle;
+    [x,y,x+w,y+h].forEach((value,i)=>assert.ok(Math.abs(value-bounds.extrema[i])<1e-9));
+    await boundsToggle.uncheck();
+    assert.equal(await boundsOverlay.count(),0);
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     const spanSelect=geoPreview.getByLabel("Measure span to corner");
     const pickSpan=geoPreview.getByRole("button",{name:"Pick span target on map"});
     await pickSpan.click();

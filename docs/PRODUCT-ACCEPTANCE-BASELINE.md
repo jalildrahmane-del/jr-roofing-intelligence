@@ -199,3 +199,5 @@ Span target picking: map corner markers can select a span endpoint by click/tap 
 Reverse measured span swaps its start and target, recalculating the true bearing in the opposite direction while preserving horizontal distance and geometry. It is unavailable while editing a coordinate draft, choosing a target, editing geometry on the map, importing or saving. Desktop/mobile checks verify reversal and recovery.
 
 Survey footprint summary shows the approximate east–west and north–south dimensions of the north-aligned bounding box. The values use the same local spherical projection as the map scale. They are not roof edge lengths and do not affect saved geometry, review downloads or estimates. Unit coverage verifies latitude correction and orientation invariance.
+
+The geographic map offers an optional north-aligned bounds overlay that illustrates the footprint extent measurements. The dashed box is computed from the projected outline, does not intercept clicks, and is not part of the roof polygon or exports. Desktop/mobile tests verify all four extrema, the toggle and unchanged geometry.
