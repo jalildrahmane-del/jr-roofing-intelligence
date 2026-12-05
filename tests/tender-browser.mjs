@@ -245,6 +245,10 @@ try {
     await price.fill(" 12.35 ");
     assert.equal(await packCost.locator("strong").textContent(),"£"+((expectedPacks-2)*12.35).toFixed(2));
     const packDownloadButton=pitchPreview.getByRole("button",{name:"Download preliminary pack review JSON"});
+    const supplierMinimum=pitchPreview.getByLabel("Optional supplier minimum (packs)");
+    await supplierMinimum.fill(String(expectedPacks+5));
+    const packsWithMinimum=pitchPreview.getByText(/^Indicative packs to buy with supplier minimum:/);
+    assert.equal(await packsWithMinimum.locator("strong").textContent(),String(expectedPacks+5));
     const [packDownload]=await Promise.all([page.waitForEvent("download"),packDownloadButton.click()]);
     assert.equal(packDownload.suggestedFilename(),"preliminary-roof-pack-review.json");
     const packReview=JSON.parse(readFileSync(await packDownload.path(),"utf8"));
@@ -254,9 +258,17 @@ try {
     assert.equal(packReview.packPreview.wholePacks,expectedPacks);
     assert.equal(packReview.packPreview.additionalPacks,expectedPacks-2);
     assert.equal(packReview.packPreview.additionalCostPenceExcludingVat,(expectedPacks-2)*1235);
+    assert.equal(packReview.packPreview.packsToBuyWithMinimum,expectedPacks+5);
+    assert.equal(packReview.packPreview.costWithMinimumPenceExcludingVat,(expectedPacks+5)*1235);
+
     await stock.fill(String(expectedPacks+1));
     assert.equal(await needed.locator("strong").textContent(),"0");
     assert.equal(await packCost.locator("strong").textContent(),"£0.00");
+    assert.equal(await packsWithMinimum.locator("strong").textContent(),"0");
+    await supplierMinimum.fill("1.5");
+    assert.equal(await packDownloadButton.isDisabled(),true);
+    await supplierMinimum.fill("");
+
     await price.fill("1.234");
     assert.equal(await packDownloadButton.isDisabled(),true);
     assert.equal(await packCost.count(),0);
