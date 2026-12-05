@@ -191,3 +191,5 @@ Temporary roof spans now show their initial bearing in degrees true, from the se
 A separate preliminary span review JSON records the validated boundary, ordered corner endpoints, horizontal distance and initial true bearing. Download is disabled without a span or during geographic import. Browser checks inspect the saved file and unit coverage verifies invalid selections. The download is not an approved survey or estimate input.
 
 Span review JSON can be reopened through geographic file or paste import. The version, preliminary status, WGS84 metadata and boundary are validated; recorded span endpoints, lengths, bearings and approval claims never repopulate measurement controls. Unit and desktop/mobile browser checks cover the round trip and invalid records.
+
+Standalone preliminary span SVG places the selected span on the validated roof outline, with its corner numbers, horizontal distance and initial true bearing. The standard outline SVG is unchanged. Unit and desktop/mobile browser checks inspect the annotated download and disabled state without a span. No image pixels or approved quantities are included.

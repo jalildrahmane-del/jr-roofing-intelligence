@@ -349,3 +349,14 @@ test('span review import accepts only the validated boundary',async()=>{
  assert.deepEqual(read({from:null,to:null,horizontalDistanceMetres:1,initialBearingDegreesTrue:999,approved:true}),points);
  for(const invalid of [{version:2},{crs:'EPSG:3857'},{coordinateOrder:'latitude,longitude'},{status:'approved'},{boundary:null}])assert.throws(()=>read(invalid));
 });
+
+test('standalone span SVG includes an annotated diagonal only when requested',async()=>{
+ const {geographicOutlineSvg}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0.001,0.001],[0,0.001]];
+ const plain=geographicOutlineSvg(points);
+ assert.ok(!plain.includes('Preliminary measured span'));
+ const svg=geographicOutlineSvg(points,{span:{fromIndex:0,toIndex:2}});
+ assert.match(svg,/Preliminary span 1 → 3: ~157.25 m horizontal · 45.0° true/);
+ assert.match(svg,/stroke-dasharray="5 3"/);
+ assert.throws(()=>geographicOutlineSvg(points,{span:{fromIndex:0,toIndex:0}}));
+});
