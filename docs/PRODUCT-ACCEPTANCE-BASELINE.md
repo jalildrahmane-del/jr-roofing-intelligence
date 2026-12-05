@@ -171,3 +171,5 @@ Product coverage changes clear pack stock and price assumptions to prevent carry
 Separate preliminary pack review JSON captures the outline, pitch and area assumptions, coverage, stock and indicative whole-pack requirements with optional GBP pence pricing. Invalid input blocks the pack download. Existing pitch downloads are unchanged and re-import continues to restore geometry only. Desktop/mobile tests check the actual pack file and invalid-price guard.
 
 Pack prices now parse directly into exact integer pence and reject values outside the safe integer range, rather than relying on binary decimal rounding. Copied prices with surrounding whitespace are accepted. Unit coverage includes the upper exact limit; the desktop/mobile download check reconciles price and total pence.
+
+Whole-pack rounding verifies the division against actual pack coverage. Exact decimal multiples do not gain a spurious pack, a real remainder still rounds up, and a positive area cannot round to zero packs. The preview and its download use the same count.

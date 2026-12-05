@@ -1,3 +1,4 @@
+import {roofWholePackCount} from './roof-pack-coverage.ts';
 import {parseRoofPackPricePence} from './roof-pack-price.ts';
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
@@ -296,7 +297,7 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
  const stockCount=Number(stock);
  const validStock=Number.isSafeInteger(stockCount)&&stockCount>=0;
  const coverageM2=Number(coverage);
- const packs=Math.ceil(area/coverageM2);
+ const packs=roofWholePackCount(area,coverageM2)??NaN;
  const additionalPacks=Math.max(0,packs-stockCount);
  const pricePence=parseRoofPackPricePence(price);
  const costPence=additionalPacks*(pricePence??0);
