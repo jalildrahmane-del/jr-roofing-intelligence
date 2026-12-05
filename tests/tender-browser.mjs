@@ -408,6 +408,15 @@ try {
     assert.ok(Number.parseFloat(span)>0);
     const spanReadout=geoPreview.getByText(/^Approximate straight-line span:/);
     assert.match(await spanReadout.textContent(),/Span direction from corner 3 to 1: [0-9.]+° true/);
+    const reverseSpan=geoPreview.getByRole("button",{name:"Reverse measured span"});
+    await reverseSpan.click();
+    assert.equal(await spanSelect.inputValue(),"2");
+    assert.match(await spanReadout.textContent(),/Span direction from corner 1 to 3: [0-9.]+° true/);
+    assert.equal(await spanReadout.locator("strong").textContent(),span);
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await reverseSpan.click();
+    assert.equal(await spanSelect.inputValue(),"0");
+    assert.match(await spanReadout.textContent(),/Span direction from corner 3 to 1: [0-9.]+° true/);
     const spanDownloadButton=geoPreview.getByRole("button",{name:"Download preliminary span review JSON"});
     const [spanDownload]=await Promise.all([page.waitForEvent("download"),spanDownloadButton.click()]);
     assert.equal(spanDownload.suggestedFilename(),"preliminary-roof-span-review.json");
@@ -435,6 +444,7 @@ try {
     await spanSelect.selectOption("");
     assert.equal(await spanLine.count(),0);
     assert.equal(await fitSpan.isDisabled(),true);
+    assert.equal(await reverseSpan.isDisabled(),true);
     assert.equal(await spanDownloadButton.isDisabled(),true);
     assert.equal(await spanSvgButton.isDisabled(),true);
     await pasteBoundary.click();

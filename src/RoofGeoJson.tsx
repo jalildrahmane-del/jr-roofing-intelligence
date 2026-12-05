@@ -150,6 +150,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </select></label>
  {spanDistance!==null&&<p aria-live="polite">Approximate straight-line span: <strong>{spanDistance.toFixed(2)} m</strong> horizontal.{spanBearing!==null&&<> Span direction from corner {edgeIndex+1} to {spanTarget!+1}: {formatBearing(spanBearing)}° true.</>}</p>}
  <button type="button" disabled={!spanEnd} onClick={()=>fitSegment(edgeStart,spanEnd)}>Fit measured span</button>
+ <button type="button" disabled={!spanEnd||coordinateDraftPending||movingCorner||pickingSpan||importing||saving} onClick={()=>{
+  if(!spanEnd||spanTarget===null||coordinateDraftPending||movingCorner||pickingSpan||importing||saving)return;
+  setSelectedIndex(spanTarget);setSpanTarget(edgeIndex);
+ }}>Reverse measured span</button>
  <button type="button" disabled={importing||!spanEnd} onClick={()=>{
   if(importing||!spanEnd||spanTarget===null)return;
   downloadPreviewJson('preliminary-roof-span-review.json',geographicSpanReviewRecord(points,edgeIndex,spanTarget));
