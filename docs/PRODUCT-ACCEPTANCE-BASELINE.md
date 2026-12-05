@@ -167,3 +167,5 @@ Whole-pack preview optionally accounts for usable packs already on hand with mat
 Roof pack preview optionally prices the additional packs after on-hand stock, using GBP pence and excluding VAT, delivery and labour. Desktop/mobile checks cover remaining stock, zero purchase and over-precise input. No quote, stock record, order or download is changed.
 
 Product coverage changes clear pack stock and price assumptions to prevent carrying them to a different coverage. Equivalent numeric formatting preserves both inputs. Desktop/mobile checks confirm both behaviours and that stale cost/stock results disappear.
+
+Separate preliminary pack review JSON captures the outline, pitch and area assumptions, coverage, stock and indicative whole-pack requirements with optional GBP pence pricing. Invalid input blocks the pack download. Existing pitch downloads are unchanged and re-import continues to restore geometry only. Desktop/mobile tests check the actual pack file and invalid-price guard.

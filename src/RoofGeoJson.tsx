@@ -214,6 +214,7 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   try {withWaste=geographicWasteAdjustedArea(netArea,wastePercent);}
   catch {invalidWaste=true;}
  }
+ const reviewRecord=()=>geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea,waste===''?undefined:wastePercent);
  return <fieldset>
   <legend>Optional single-pitch preview</legend>
   <label>Pitch input unit <select value={unit} onChange={e=>{setUnit(e.target.value==='rise-per-12'?'rise-per-12':e.target.value==='percent'?'percent':'degrees');setPitch('');}}>
@@ -235,12 +236,10 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
    {invalidWaste?<p role="alert">Enter a waste allowance between 0% and 100% that keeps the result within range.</p>:waste!==''&&withWaste!==null&&<p aria-live="polite">Approximate area including waste: <strong>{withWaste.toFixed(2)}</strong> m²</p>}
    <p>Applies to the surface remaining after entered openings. Area preview before pack rounding. The allowance and result are included in the review download when entered, but are not saved to the project.</p>
   </>}
-  {netArea!==null&&!invalidWaste&&<PackCoveragePreview area={withWaste??netArea}/>}
+  {netArea!==null&&!invalidWaste&&<PackCoveragePreview area={withWaste??netArea} importing={importing} reviewRecord={reviewRecord}/>}
   <button type="button" disabled={importing||result===null||invalidOpenings||invalidWaste} onClick={()=>{
    if(importing||result===null||invalidOpenings||invalidWaste)return;
-   const record=geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea,waste===''?undefined:wastePercent);
-   const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
-   const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-pitch-preview.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   downloadPreviewJson('preliminary-geographic-pitch-preview.json',reviewRecord());
   }}>Download preliminary pitch preview JSON</button>
   <p>Assumes one uniform pitch across the whole footprint. Gross area before openings or waste. Preview only. The separate download records the assumption and current boundary for review; the pitch and result are not saved to the project or used in estimates. Replacing or restoring a boundary clears the pitch assumption.</p>
  </fieldset>;
@@ -283,7 +282,13 @@ function OpeningAreaCalculator({grossArea,currentArea,onApply}:{grossArea:number
  </details>;
 }
 
-function PackCoveragePreview({area}:{area:number}) {
+function downloadPreviewJson(filename:string,record:object) {
+ const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download=filename;
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importing:boolean;reviewRecord:()=>ReturnType<typeof geographicPitchPreviewRecord>}) {
  const [coverage,setCoverage]=useState('');
  const [stock,setStock]=useState('');
  const [price,setPrice]=useState('');
@@ -317,7 +322,19 @@ function PackCoveragePreview({area}:{area:number}) {
     {price!==''&&(validPrice?<p>Indicative cost for additional packs: <strong>£{Math.floor(costPence/100)}.{String(costPence%100).padStart(2,'0')}</strong> excluding VAT</p>:<p role="alert">Enter a non-negative price with up to two decimal places and a total within range.</p>)}
     <p>Blank stock counts as zero. Cost covers packs only and excludes delivery and labour.</p>
    </>}
+   <button type="button" disabled={importing||!validStock||(price!==''&&!validPrice)} onClick={()=>{
+    if(importing||!valid||!validStock||(price!==''&&!validPrice))return;
+    downloadPreviewJson('preliminary-roof-pack-review.json',{
+     ...reviewRecord(),
+     packPreview:{
+      effectiveCoveragePerPackM2:coverageM2,requiredAreaM2:area,wholePacks:packs,
+      totalCoverageM2:totalCoverage,extraCoverageM2:surplus,usablePacksOnHand:stockCount,additionalPacks,
+      ...(price===''?{}:{currency:'GBP',packPricePenceExcludingVat:pricePence,additionalCostPenceExcludingVat:costPence}),
+      limitations:'Indicative only; excludes layout, delivery and labour. Not an approved takeoff, quote or order.',
+     },
+    });
+   }}>Download preliminary pack review JSON</button>
   </div>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
-  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Changing coverage clears the stock count and price. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
+  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Changing coverage clears the stock count and price. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. The separate pack review download records this calculation. It does not change estimates or orders.</p>
  </details>;
 }
