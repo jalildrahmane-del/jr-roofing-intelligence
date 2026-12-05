@@ -368,6 +368,11 @@ test('footprint bounding dimensions distinguish east–west from north–south a
  assert.ok(Math.abs(extents.northSouthMetres-111.19508)<0.0001);
  assert.ok(extents.eastWestMetres>68&&extents.eastWestMetres<69);
  assert.deepEqual(geographicFootprintExtents([...points].reverse()),extents);
+ const record=JSON.parse(geographicMeasurementRecord(points));
+ assert.deepEqual(record.northAlignedFootprintExtents,extents);
+ assert.equal(record.methods.footprintExtents,'local-spherical-equirectangular-mid-latitude');
+ record.northAlignedFootprintExtents.eastWestMetres=-999;
+ assert.deepEqual(parseGeographicImport(JSON.stringify(record)),points);
 });
 
 test('outline SVG adds north-aligned bounds only when requested',async()=>{

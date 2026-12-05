@@ -106,10 +106,10 @@ export function geographicArea(points: [number,number][]): number {
 export function geographicMeasurementRecord(points: [number,number][]): string {
  const geometry=JSON.parse(roofGeoJsonExport(points)).geometry;
  return JSON.stringify({format:'jr-geographic-measurements',version:1,status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',
-  methods:{bearing:'spherical-initial-true-north',distance:'spherical-haversine',area:'spherical-chamberlain-duquette',earthRadiusMetres:6371008.8},
+  methods:{bearing:'spherical-initial-true-north',distance:'spherical-haversine',area:'spherical-chamberlain-duquette',footprintExtents:'local-spherical-equirectangular-mid-latitude',earthRadiusMetres:6371008.8},
   units:{distance:'metres',area:'square-metres',bearing:'degrees-clockwise-from-true-north'},
-  limitations:'Approximate horizontal footprint and distances; initial true-north bearings are not magnetic headings. No slope, elevation, openings or waste allowance. Not adopted into estimate quantities. Independently verify location, geometry and measurements before estimating or construction.',
-  geometry,bearings:geographicBearings(points),footprintAreaSquareMetres:geographicArea(points),...geographicDistances(points)},null,2);
+  limitations:'Approximate horizontal footprint and distances; initial true-north bearings are not magnetic headings. North-aligned extents describe the enclosing box; they are not roof edge lengths. No slope, elevation, openings or waste allowance. Not adopted into estimate quantities. Independently verify location, geometry and measurements before estimating or construction.',
+  geometry,northAlignedFootprintExtents:geographicFootprintExtents(points),bearings:geographicBearings(points),footprintAreaSquareMetres:geographicArea(points),...geographicDistances(points)},null,2);
 }
 
 /** North-up local spherical equirectangular preview at the boundary's mid-latitude.
