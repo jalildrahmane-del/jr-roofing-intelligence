@@ -253,7 +253,16 @@ try {
     await stock.fill("1.5");
     assert.equal(await needed.count(),0);
     assert.equal(await pitchPreview.getByRole("alert").count(),1);
-    await stock.fill("");
+    await stock.fill("2");
+    await price.fill("12.35");
+    await coverage.fill("10.0");
+    assert.equal(await stock.inputValue(),"2");
+    assert.equal(await price.inputValue(),"12.35");
+    await coverage.fill("12");
+    assert.equal(await stock.inputValue(),"");
+    assert.equal(await price.inputValue(),"");
+    assert.equal(await needed.count(),0);
+    assert.equal(await packCost.count(),0);
     await coverage.fill("0");
     assert.equal(await extraCoverage.count(),0);
     assert.equal(await pitchPreview.getByRole("alert").count(),1);

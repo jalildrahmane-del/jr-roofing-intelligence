@@ -300,7 +300,11 @@ function PackCoveragePreview({area}:{area:number}) {
  const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs)&&Number.isFinite(totalCoverage);
  return <details>
   <summary>Preview whole packs from product coverage</summary>
-  <label>Effective coverage per pack (m²) <input type="number" min="0" step="any" value={coverage} onChange={e=>setCoverage(e.target.value)} aria-invalid={coverage!==''&&!valid}/></label>
+  <label>Effective coverage per pack (m²) <input type="number" min="0" step="any" value={coverage} onChange={e=>{
+   const next=e.target.value;
+   if(Number(next)!==coverageM2){setStock('');setPrice('');}
+   setCoverage(next);
+  }} aria-invalid={coverage!==''&&!valid}/></label>
   {coverage!==''&&(valid?<div aria-live="polite">
    <p>Indicative whole packs: <strong>{packs}</strong></p>
    <p>Coverage from whole packs: <strong>{totalCoverage.toFixed(2)}</strong> m²</p>
@@ -314,6 +318,6 @@ function PackCoveragePreview({area}:{area:number}) {
     <p>Blank stock counts as zero. Cost covers packs only and excludes delivery and labour.</p>
    </>}
   </div>:<p role="alert">Enter positive coverage that produces a valid pack count.</p>)}
-  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
+  <p>Divides the roof surface after openings and any waste allowance by the entered effective coverage, then rounds up. Extra coverage is above the area already adjusted for waste. Changing coverage clears the stock count and price. Only count usable packs with the same effective coverage. Verify product coverage and layout separately. This preview does not change the review download, estimates or orders.</p>
  </details>;
 }
