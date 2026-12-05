@@ -165,3 +165,5 @@ Whole-pack preview now displays total pack coverage and extra coverage due to ro
 Whole-pack preview optionally accounts for usable packs already on hand with matching coverage. Additional packs are floored at zero; fractional or invalid stock counts suppress the result. Desktop/mobile checks cover stock deduction, surplus and fractional counts. This is an indicative preview and does not adjust inventory, estimates, orders or exports.
 
 Roof pack preview optionally prices the additional packs after on-hand stock, using GBP pence and excluding VAT, delivery and labour. Desktop/mobile checks cover remaining stock, zero purchase and over-precise input. No quote, stock record, order or download is changed.
+
+Product coverage changes clear pack stock and price assumptions to prevent carrying them to a different coverage. Equivalent numeric formatting preserves both inputs. Desktop/mobile checks confirm both behaviours and that stale cost/stock results disappear.
