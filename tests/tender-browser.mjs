@@ -766,6 +766,16 @@ try {
     await page.keyboard.press("Minus");
     assert.equal(await diagram.getAttribute("viewBox"),"30 -30 300 300");
     assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
+    await page.keyboard.press("Home");
+    const dragBox=await diagram.boundingBox();
+    await page.mouse.move(dragBox.x+dragBox.width/2,dragBox.y+dragBox.height/2);
+    await page.mouse.down();
+    await page.mouse.move(dragBox.x+dragBox.width/2+20,dragBox.y+dragBox.height/2+10,{steps:4});
+    await page.mouse.up();
+    const [dragX,dragY,dragWidth]= (await diagram.getAttribute("viewBox")).split(" ").map(Number);
+    assert.ok(dragX<0 && dragY<0);
+    assert.equal(dragWidth,300);
+    assert.equal(await diagram.locator("polygon").getAttribute("points"),comparisonOutline);
     const comparisonImage=await diagram.locator("image").getAttribute("href");
     await geoPreview.getByRole("button",{name:"Fit reference image",exact:true}).click();
     const imageView=(await diagram.getAttribute("viewBox")).split(' ').map(Number);
