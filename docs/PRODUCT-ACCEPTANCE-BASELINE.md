@@ -181,3 +181,5 @@ Pack preview can round a supplier-adjusted purchase to a whole order multiple, a
 The geographic preview includes an approximate ground-scale bar derived from its local spherical projection. It adapts to zoom and fit without changing geometry, downloads or estimating quantities. Unit and desktop/mobile browser checks cover ground scale and zoom/fit behavior. The bar is not a survey calibration.
 
 The north-up geographic map now has a true-north indicator anchored to the viewport. It stays the same visual size through zoom and does not intercept map clicks. Desktop/mobile tests check initial placement, zoom and fit recovery. The indicator is not a magnetic heading or survey calibration.
+
+Survey span tool draws a temporary dashed line between the selected roof corner and a second corner. It reports the approximate straight-line horizontal distance, including diagonals, without altering boundary, pitch or exports. Browser checks cover drawing and clearing; unit coverage checks a known diagonal.

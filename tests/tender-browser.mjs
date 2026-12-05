@@ -380,6 +380,15 @@ try {
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
+    const spanSelect=geoPreview.getByLabel("Measure span to corner");
+    await spanSelect.selectOption("0");
+    const spanLine=moveMap.locator('line[aria-label="Preliminary corner span"]');
+    assert.equal(await spanLine.count(),1);
+    const span=await geoPreview.getByText(/^Approximate straight-line span:/).locator("strong").textContent();
+    assert.ok(Number.parseFloat(span)>0);
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await spanSelect.selectOption("");
+    assert.equal(await spanLine.count(),0);
     const scaleBar=moveMap.locator('g[aria-label^="Approximate map scale:"]');
     const initialScale=await scaleBar.getAttribute("aria-label");
     const northIndicator=moveMap.locator('g[aria-label="True north indicator"]');

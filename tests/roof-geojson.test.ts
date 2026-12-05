@@ -314,3 +314,11 @@ test('local preview scale tracks ground distance for a latitude-dominated outlin
  const points:[number,number][]=[[0,52],[0.001,52],[0.001,52.001],[0,52.001]];
  assert.ok(Math.abs(geographicPreviewMetresPerUnit(points)*260-111.19508)<0.0001);
 });
+
+test('non-adjacent geographic corners give a direct span, not the sum of edges',async()=>{
+ const {geographicPointDistance,geographicDistances}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0.001,0.001],[0,0.001]];
+ const distance=geographicPointDistance(points[0],points[2]);
+ assert.ok(Math.abs(distance-157.25359)<0.0001);
+ assert.ok(distance<geographicDistances(points).edges.slice(0,2).reduce((sum,e)=>sum+e.metres,0));
+});
