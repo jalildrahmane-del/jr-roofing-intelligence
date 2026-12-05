@@ -177,3 +177,5 @@ Whole-pack rounding verifies the division against actual pack coverage. Exact de
 Pack review supports an optional minimum supplier quantity. Stock still determines the underlying requirement; when additional packs are needed, the preview separately shows the supplier-adjusted quantity and cost. No purchase is required when stock covers the roof. Draft JSON preserves both calculations. Desktop/mobile checks cover minimum, no-purchase, and fractional-input rejection.
 
 Pack preview can round a supplier-adjusted purchase to a whole order multiple, after applying the minimum. Existing stock covering the roof still produces zero to buy. The review download retains the multiple, resulting quantity and optional cost separately. Browser checks verify the combined calculation, invalid multiple and no-purchase case.
+
+The geographic preview includes an approximate ground-scale bar derived from its local spherical projection. It adapts to zoom and fit without changing geometry, downloads or estimating quantities. Unit and desktop/mobile browser checks cover ground scale and zoom/fit behavior. The bar is not a survey calibration.

@@ -380,6 +380,13 @@ try {
     const moveMap=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true});
     await moveMap.getByRole("button",{name:"Select geographic vertex 3",exact:true}).dispatchEvent("click");
     const moveOriginal=await geoPreview.locator("li").allTextContents();
+    const scaleBar=moveMap.locator('g[aria-label^="Approximate map scale:"]');
+    const initialScale=await scaleBar.getAttribute("aria-label");
+    assert.match(initialScale,/Approximate map scale: [0-9.]+ m/);
+    await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
+    assert.notEqual(await scaleBar.getAttribute("aria-label"),initialScale);
+    await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
+    assert.equal(await scaleBar.getAttribute("aria-label"),initialScale);
     for(const corner of [3,2]){
       const edgeButton=geoPreview.getByRole("button",{name:`Select roof edge ${corner+1} to ${(corner+1)%4+1}`,exact:true});
       await edgeButton.press("Enter");
@@ -792,11 +799,11 @@ try {
     await geoPreview.getByRole("alert").waitFor();
     await geoInput.setInputFiles([]);
     assert.equal(await geoPreview.locator("li").count(),3);
-    assert.deepEqual(await geoPreview.locator("svg text").allTextContents(),["1","2","3"]);
+    assert.deepEqual(await geoPreview.locator("svg g[role=button] text").allTextContents(),["1","2","3"]);
     await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
     assert.equal(await geoPreview.locator("svg polygon").getAttribute("stroke-width"),"1");
     assert.equal(await geoPreview.locator("svg circle").first().getAttribute("r"),"1.5");
-    assert.equal(await geoPreview.locator("svg text").first().getAttribute("font-size"),"6");
+    assert.equal(await geoPreview.locator("svg g[role=button] text").first().getAttribute("font-size"),"6");
     await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
     assert.equal(await geoPreview.locator("svg polygon").getAttribute("stroke-width"),"2");
     const csvPending=page.waitForEvent("download");
