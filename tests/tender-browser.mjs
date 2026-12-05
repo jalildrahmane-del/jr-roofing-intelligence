@@ -384,11 +384,22 @@ try {
     await spanSelect.selectOption("0");
     const spanLine=moveMap.locator('line[aria-label="Preliminary corner span"]');
     assert.equal(await spanLine.count(),1);
+    const fitSpan=geoPreview.getByRole("button",{name:"Fit measured span"});
+    await geoPreview.getByRole("button",{name:"Pan outline east",exact:true}).click();
+    await fitSpan.click();
+    const [viewX,viewY,viewW,viewH]=(await moveMap.getAttribute("viewBox")).split(" ").map(Number);
+    const [sx,sy,ex,ey]=await Promise.all(["x1","y1","x2","y2"].map(name=>spanLine.getAttribute(name))).then(values=>values.map(Number));
+    assert.ok(Math.abs(viewX+viewW/2-(sx+ex)/2)<1e-9);
+    assert.ok(Math.abs(viewY+viewH/2-(sy+ey)/2)<1e-9);
+    for(const [x,y] of [[sx,sy],[ex,ey]])assert.ok(x>=viewX&&x<=viewX+viewW&&y>=viewY&&y<=viewY+viewH);
+
     const span=await geoPreview.getByText(/^Approximate straight-line span:/).locator("strong").textContent();
     assert.ok(Number.parseFloat(span)>0);
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await spanSelect.selectOption("");
     assert.equal(await spanLine.count(),0);
+    assert.equal(await fitSpan.isDisabled(),true);
+    await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
     const scaleBar=moveMap.locator('g[aria-label^="Approximate map scale:"]');
     const initialScale=await scaleBar.getAttribute("aria-label");
     const northIndicator=moveMap.locator('g[aria-label="True north indicator"]');

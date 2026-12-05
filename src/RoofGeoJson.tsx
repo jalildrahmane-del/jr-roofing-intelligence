@@ -22,6 +22,12 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [future,setFuture]=useState<[number,number][][]>([]);
  const [history,setHistory]=useState<[number,number][][]>([]);
  const [zoom,setZoom]=useState(1),[centre,setCentre]=useState({x:150,y:150});
+ const fitSegment=(start:number[]|undefined,end:number[]|undefined)=>{
+  if(!start||!end)return;
+  const [x,y]=start,[nx,ny]=end;
+  setCentre({x:(x+nx)/2,y:(y+ny)/2});
+  setZoom(Math.max(1,Math.min(8,300/(1.4*Math.max(Math.abs(nx-x),Math.abs(ny-y))))));
+ };
  const fitView=()=>{setZoom(1);setCentre({x:150,y:150});};
  const resetView=()=>{setMovingCorner(false);setSelectedIndex(0);setOpenEditorRequest(0);fitView();};
  const savedPoints=useMemo(()=>{try{return saved?parseRoofGeoJson(JSON.stringify(saved)):null;}catch{return null;}},[saved]);
@@ -123,11 +129,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [x,y]=outline.split(' ')[Math.min(selectedIndex,points.length-1)].split(',').map(Number);
  setCentre({x,y});setZoom(z=>Math.max(4,z));
  }}>Focus selected corner</button>
- <button type="button" onClick={()=>{
- if(!edgeStart||!edgeEnd)return;
- const [x,y]=edgeStart,[nx,ny]=edgeEnd;
- setCentre({x:(x+nx)/2,y:(y+ny)/2});setZoom(Math.max(1,Math.min(8,300/(1.4*Math.max(Math.abs(nx-x),Math.abs(ny-y))))));
- }}>Fit selected edge</button>
+ <button type="button" onClick={()=>fitSegment(edgeStart,edgeEnd)}>Fit selected edge</button>
  <p aria-live="polite">{selectedDistance&&selectedBearing&&<>Selected edge: {selectedDistance.from} → {selectedDistance.to}. Approximate horizontal length: {selectedDistance.metres.toFixed(2)} m. Initial bearing: {formatBearing(selectedBearing.degrees)}° true.</>}</p>
  <button type="button" onClick={fitView}>Fit outline</button>
  <label>Measure span to corner <select value={spanTarget===edgeIndex?'':spanTarget??''} onChange={e=>setSpanTarget(e.target.value===''?null:Number(e.target.value))}>
@@ -135,6 +137,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   {points.map((_,i)=>i===edgeIndex?null:<option key={i} value={i}>Corner {i+1}</option>)}
  </select></label>
  {spanDistance!==null&&<p aria-live="polite">Approximate straight-line span: <strong>{spanDistance.toFixed(2)} m</strong> horizontal.</p>}
+ <button type="button" disabled={!spanEnd} onClick={()=>fitSegment(edgeStart,spanEnd)}>Fit measured span</button>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
  <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&movingCorner){e.preventDefault();setMovingCorner(false);setError('');}}} onClick={e=>{
  if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;
