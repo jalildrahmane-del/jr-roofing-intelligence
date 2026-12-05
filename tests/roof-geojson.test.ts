@@ -308,3 +308,9 @@ test('pitch review records preserve optional roof-plane deductions without alter
  assert.equal(record.netSurfaceAreaM2,record.grossSurfaceAreaM2-10);
  for(const opening of [-1,Infinity,original.grossSurfaceAreaM2+1])assert.throws(()=>geographicPitchPreviewRecord(points,'degrees',45,opening));
 });
+
+test('local preview scale tracks ground distance for a latitude-dominated outline',async()=>{
+ const {geographicPreviewMetresPerUnit}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,52],[0.001,52],[0.001,52.001],[0,52.001]];
+ assert.ok(Math.abs(geographicPreviewMetresPerUnit(points)*260-111.19508)<0.0001);
+});

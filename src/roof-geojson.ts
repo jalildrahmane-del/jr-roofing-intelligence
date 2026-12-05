@@ -271,3 +271,12 @@ export function geographicPitchPreviewRecord(points:[number,number][],unit:Geogr
   limitations:['User-supplied pitch; no independent verification.','Gross area is before deductions; any net area subtracts only the user-entered roof-plane openings. Any waste-adjusted area uses only the entered allowance and excludes product coverage and pack rounding.','Not approved for estimating or construction.'],
  };
 }
+
+/** Ground scale of the local spherical preview, not a survey calibration. */
+export function geographicPreviewMetresPerUnit(points:[number,number][]):number {
+ const valid=parseRoofGeoJson(roofGeoJsonExport(points));
+ const xs=valid.map(p=>p[0]),ys=valid.map(p=>p[1]);
+ const south=Math.min(...ys),north=Math.max(...ys);
+ const width=(Math.max(...xs)-Math.min(...xs))*Math.cos((south+north)*Math.PI/360);
+ return Math.max(width,north-south)*Math.PI/180*6371008.8/260;
+}
