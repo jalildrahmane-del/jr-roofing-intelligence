@@ -207,3 +207,5 @@ The geographic outline SVG now includes the dashed footprint bounds and labelled
 Geographic measurement JSON now retains full-precision east–west and north–south extents of the current north-aligned footprint box, with its projection method and explicit limitations. Version 1 remains compatible; reopening uses validated geometry only and recalculates values. Unit and desktop/mobile download checks cover the export and its preliminary status.
 
 The geographic measurement CSV appends preliminary east–west and north–south bounding-box measurements for spreadsheet review. Existing columns and rows keep their order. Unit and browser download checks reconcile dimensions with the JSON record and the edited map.
+
+The geographic map can be focused directly for keyboard navigation: arrow keys pan, plus/minus zoom and Home fits the boundary. Corner buttons retain their existing keyboard behavior. Browser checks exercise the viewport with local imagery attached and verify the boundary is unchanged.

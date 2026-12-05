@@ -175,7 +175,23 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }}>Download preliminary span SVG</button>
  <label><input type="checkbox" checked={showFootprintBounds} onChange={e=>setShowFootprintBounds(e.target.checked)}/>Show north-aligned footprint bounds</label>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
- <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&(movingCorner||pickingSpan)){e.preventDefault();setPickingSpan(false);if(movingCorner){setMovingCorner(false);setError('');}}}} onClick={e=>{
+ <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><p id="geographic-map-keys">With the map focused, use arrow keys to pan, + or − to zoom, and Home to fit the outline.</p><svg tabIndex={0} aria-describedby="geographic-map-keys" onKeyDown={e=>{
+ if(e.key==='Escape'&&(movingCorner||pickingSpan)){
+  e.preventDefault();setPickingSpan(false);if(movingCorner){setMovingCorner(false);setError('');}return;
+ }
+ if(e.target!==e.currentTarget||e.altKey||e.ctrlKey||e.metaKey)return;
+ switch(e.key){
+  case 'ArrowLeft':pan(-1,0);break;
+  case 'ArrowRight':pan(1,0);break;
+  case 'ArrowUp':pan(0,-1);break;
+  case 'ArrowDown':pan(0,1);break;
+  case '+':case '=':setZoom(z=>Math.min(8,z*2));break;
+  case '-':setZoom(z=>Math.max(minZoom,z/2));break;
+  case 'Home':fitView();break;
+  default:return;
+ }
+ e.preventDefault();
+ }} onClick={e=>{
  if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;
  try {
  const svg=e.currentTarget,matrix=svg.getScreenCTM();if(!matrix)throw Error('Map position is unavailable.');
