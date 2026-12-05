@@ -179,3 +179,5 @@ Pack review supports an optional minimum supplier quantity. Stock still determin
 Pack preview can round a supplier-adjusted purchase to a whole order multiple, after applying the minimum. Existing stock covering the roof still produces zero to buy. The review download retains the multiple, resulting quantity and optional cost separately. Browser checks verify the combined calculation, invalid multiple and no-purchase case.
 
 The geographic preview includes an approximate ground-scale bar derived from its local spherical projection. It adapts to zoom and fit without changing geometry, downloads or estimating quantities. Unit and desktop/mobile browser checks cover ground scale and zoom/fit behavior. The bar is not a survey calibration.
+
+The north-up geographic map now has a true-north indicator anchored to the viewport. It stays the same visual size through zoom and does not intercept map clicks. Desktop/mobile tests check initial placement, zoom and fit recovery. The indicator is not a magnetic heading or survey calibration.

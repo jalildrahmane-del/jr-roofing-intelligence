@@ -142,7 +142,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <line x2={scaleMetres/metresPerUnit} stroke="white" strokeWidth={5/zoom}/>
  <line x2={scaleMetres/metresPerUnit} stroke="#172c42" strokeWidth={2/zoom}/>
  <text y={-5/zoom} fontSize={10/zoom} fill="#172c42" stroke="white" strokeWidth={2/zoom} paintOrder="stroke">~{scaleLabel}</text>
- </g>}</svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{
+ </g>}<g aria-label="True north indicator" transform={`translate(${centre.x+125/zoom},${centre.y-120/zoom}) scale(${1/zoom})`} pointerEvents="none">
+ <text y="0" textAnchor="middle" fontSize="11" fill="#172c42" stroke="white" strokeWidth="2" paintOrder="stroke">N</text>
+ <path d="M0 5 L-5 15 L0 13 L5 15 Z" fill="#172c42" stroke="white" strokeWidth="1"/>
+ </g></svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([roofGeoJsonExport(points)],{type:'application/geo+json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-roof-outline.geojson';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download validated GeoJSON outline</button><button type="button" disabled={importing} onClick={()=>{

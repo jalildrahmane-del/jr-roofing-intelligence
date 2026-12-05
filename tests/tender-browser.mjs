@@ -382,11 +382,18 @@ try {
     const moveOriginal=await geoPreview.locator("li").allTextContents();
     const scaleBar=moveMap.locator('g[aria-label^="Approximate map scale:"]');
     const initialScale=await scaleBar.getAttribute("aria-label");
+    const northIndicator=moveMap.locator('g[aria-label="True north indicator"]');
+    assert.equal(await northIndicator.textContent().then(value=>value.trim()),"N");
+    const northBefore=await northIndicator.getAttribute("transform");
+    assert.match(northBefore,/scale\(1\)$/);
     assert.match(initialScale,/Approximate map scale: [0-9.]+ m/);
     await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
     assert.notEqual(await scaleBar.getAttribute("aria-label"),initialScale);
+    assert.ok((await northIndicator.getAttribute("transform")).endsWith("scale(0.5)"));
+    assert.equal(await northIndicator.getAttribute("pointer-events"),"none");
     await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
     assert.equal(await scaleBar.getAttribute("aria-label"),initialScale);
+    assert.equal(await northIndicator.getAttribute("transform"),northBefore);
     for(const corner of [3,2]){
       const edgeButton=geoPreview.getByRole("button",{name:`Select roof edge ${corner+1} to ${(corner+1)%4+1}`,exact:true});
       await edgeButton.press("Enter");
