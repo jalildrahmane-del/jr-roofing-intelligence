@@ -2,7 +2,7 @@ import {roofWholePackCount} from './roof-pack-coverage.ts';
 import {parseRoofPackPricePence} from './roof-pack-price.ts';
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicPointBearing, geographicPointDistance, geographicPreviewMetresPerUnit, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicPreviewMetresPerUnit, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -139,6 +139,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </select></label>
  {spanDistance!==null&&<p aria-live="polite">Approximate straight-line span: <strong>{spanDistance.toFixed(2)} m</strong> horizontal.{spanBearing!==null&&<> Span direction from corner {edgeIndex+1} to {spanTarget!+1}: {formatBearing(spanBearing)}° true.</>}</p>}
  <button type="button" disabled={!spanEnd} onClick={()=>fitSegment(edgeStart,spanEnd)}>Fit measured span</button>
+ <button type="button" disabled={importing||!spanEnd} onClick={()=>{
+  if(importing||!spanEnd||spanTarget===null)return;
+  downloadPreviewJson('preliminary-roof-span-review.json',geographicSpanReviewRecord(points,edgeIndex,spanTarget));
+ }}>Download preliminary span review JSON</button>
  <label><input type="checkbox" checked={showEdgeLengths} onChange={e=>setShowEdgeLengths(e.target.checked)}/>Show preliminary edge lengths</label>
  <span aria-live="polite">Outline zoom: {Number(zoom.toPrecision(3))}×</span></div><svg onKeyDown={e=>{if(e.key==='Escape'&&movingCorner){e.preventDefault();setMovingCorner(false);setError('');}}} onClick={e=>{
  if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;

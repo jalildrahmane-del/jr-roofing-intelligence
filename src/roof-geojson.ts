@@ -285,3 +285,18 @@ export function geographicPreviewMetresPerUnit(points:[number,number][]):number 
  const width=(Math.max(...xs)-Math.min(...xs))*Math.cos((south+north)*Math.PI/360);
  return Math.max(width,north-south)*Math.PI/180*6371008.8/260;
 }
+
+/** Standalone preliminary evidence for a selected corner span. */
+export function geographicSpanReviewRecord(points:[number,number][],fromIndex:number,toIndex:number) {
+ const boundary=roofGeoJsonExport(points),valid=parseRoofGeoJson(boundary);
+ if(!Number.isInteger(fromIndex)||!Number.isInteger(toIndex)||!valid[fromIndex]||!valid[toIndex]||fromIndex===toIndex)throw Error('Select two different roof corners.');
+ const a=valid[fromIndex],b=valid[toIndex];
+ return {
+  format:'jr-geographic-span-review',version:1,status:'preliminary-unverified',
+  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(boundary),
+  from:{corner:fromIndex+1,coordinate:a},to:{corner:toIndex+1,coordinate:b},
+  horizontalDistanceMetres:geographicPointDistance(a,b),initialBearingDegreesTrue:geographicPointBearing(a,b),
+  method:'Spherical great-circle distance and initial true bearing.',
+  limitations:'Approximate horizontal span only. Excludes slope and elevation. Not approved for estimating or construction.',
+ };
+}

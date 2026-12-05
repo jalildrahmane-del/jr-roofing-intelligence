@@ -330,3 +330,13 @@ test('point bearing follows travel from start to target and wraps at true north'
  assert.equal(geographicPointBearing([0,0],[1,0]),90);
  assert.equal(geographicPointBearing([1,0],[0,0]),270);
 });
+
+test('span review preserves ordered endpoints and rejects invalid corner selections',async()=>{
+ const {geographicSpanReviewRecord}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0.001,0.001],[0,0.001]];
+ const review=geographicSpanReviewRecord(points,2,0);
+ assert.deepEqual(review.from,{corner:3,coordinate:points[2]});
+ assert.deepEqual(review.to,{corner:1,coordinate:points[0]});
+ assert.ok(Math.abs(review.horizontalDistanceMetres-157.25359)<0.0001);
+ for(const bad of [2,4,-1,0.5])assert.throws(()=>geographicSpanReviewRecord(points,2,bad));
+});
