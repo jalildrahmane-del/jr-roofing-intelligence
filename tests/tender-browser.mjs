@@ -967,7 +967,7 @@ try {
       assert.equal(measurementRows[i+1][11],"preliminary-unverified");
     });
     assert.equal(Number(measurementRows.at(-4)[7]),measurementRecord.perimeterMetres);
-    assert.equal(Number(measurementRows.at(-1)[7]),measurementRecord.footprintAreaSquareMetres);
+    assert.equal(Number(measurementRows.at(-3)[7]),measurementRecord.footprintAreaSquareMetres);
     assert.deepEqual(measurementRows.at(-2).slice(7,10),[String(eastWestMetres),"m",measurementRecord.methods.footprintExtents]);
     assert.deepEqual(measurementRows.at(-1).slice(7,10),[String(northSouthMetres),"m",measurementRecord.methods.footprintExtents]);
     const distancePanel=geoPreview.getByRole("region",{name:"Preliminary geographic distances"});
