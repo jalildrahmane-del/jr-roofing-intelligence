@@ -397,6 +397,17 @@ try {
     assert.ok(Number.parseFloat(span)>0);
     const spanReadout=geoPreview.getByText(/^Approximate straight-line span:/);
     assert.match(await spanReadout.textContent(),/Span direction from corner 3 to 1: [0-9.]+° true/);
+    const spanDownloadButton=geoPreview.getByRole("button",{name:"Download preliminary span review JSON"});
+    const [spanDownload]=await Promise.all([page.waitForEvent("download"),spanDownloadButton.click()]);
+    assert.equal(spanDownload.suggestedFilename(),"preliminary-roof-span-review.json");
+    const spanReview=JSON.parse(readFileSync(await spanDownload.path(),"utf8"));
+    assert.equal(spanReview.status,"preliminary-unverified");
+    assert.equal(spanReview.from.corner,3);
+    assert.equal(spanReview.to.corner,1);
+    assert.deepEqual(spanReview.from.coordinate,moveOriginal[2].split(", ").map(Number));
+    assert.deepEqual(spanReview.to.coordinate,moveOriginal[0].split(", ").map(Number));
+    assert.equal(spanReview.horizontalDistanceMetres.toFixed(2),Number.parseFloat(span).toFixed(2));
+
     await spanSelect.selectOption("3");
     const selectedEdgeReadout=await geoPreview.getByText(/^Selected edge: 3 → 4/).textContent();
     const edgeBearing=selectedEdgeReadout.match(/Initial bearing: ([0-9.]+° true)/)[1];
@@ -406,6 +417,7 @@ try {
     await spanSelect.selectOption("");
     assert.equal(await spanLine.count(),0);
     assert.equal(await fitSpan.isDisabled(),true);
+    assert.equal(await spanDownloadButton.isDisabled(),true);
     await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
     const scaleBar=moveMap.locator('g[aria-label^="Approximate map scale:"]');
     const initialScale=await scaleBar.getAttribute("aria-label");

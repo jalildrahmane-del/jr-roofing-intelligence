@@ -187,3 +187,5 @@ Survey span tool draws a temporary dashed line between the selected roof corner 
 Fit measured span frames both endpoints of the temporary corner-to-corner measurement, reusing the edge-fit padding and zoom bounds. Desktop/mobile checks pan away, refit the span, verify both endpoints are visible and confirm clearing disables the control. Coordinates and exports are unchanged.
 
 Temporary roof spans now show their initial bearing in degrees true, from the selected corner to the target corner. Edge and span bearings share the same calculation. Desktop/mobile browser coverage compares both for the same endpoints, and unit checks verify cardinal directions. No magnetic heading, export or geometry change.
+
+A separate preliminary span review JSON records the validated boundary, ordered corner endpoints, horizontal distance and initial true bearing. Download is disabled without a span or during geographic import. Browser checks inspect the saved file and unit coverage verifies invalid selections. The download is not an approved survey or estimate input.
