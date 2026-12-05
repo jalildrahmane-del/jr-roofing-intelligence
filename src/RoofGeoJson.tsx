@@ -1,3 +1,4 @@
+import {parseRoofPackPricePence} from './roof-pack-price.ts';
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
 import {geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
@@ -297,9 +298,9 @@ function PackCoveragePreview({area,importing,reviewRecord}:{area:number;importin
  const coverageM2=Number(coverage);
  const packs=Math.ceil(area/coverageM2);
  const additionalPacks=Math.max(0,packs-stockCount);
- const pricePence=Math.round(Number(price)*100);
- const costPence=additionalPacks*pricePence;
- const validPrice=/^\d+(\.\d{1,2})?$/.test(price)&&Number.isSafeInteger(pricePence)&&Number.isSafeInteger(costPence);
+ const pricePence=parseRoofPackPricePence(price);
+ const costPence=additionalPacks*(pricePence??0);
+ const validPrice=pricePence!==null&&Number.isSafeInteger(costPence);
  const totalCoverage=packs*coverageM2;
  const surplus=Math.max(0,totalCoverage-area);
  const valid=Number.isFinite(coverageM2)&&coverageM2>0&&Number.isSafeInteger(packs)&&Number.isFinite(totalCoverage);

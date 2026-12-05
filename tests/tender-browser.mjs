@@ -242,7 +242,7 @@ try {
     assert.equal(await needed.locator("strong").textContent(),String(expectedPacks-2));
     const price=pitchPreview.getByLabel("Optional pack price excluding VAT (£)");
     const packCost=pitchPreview.getByText(/^Indicative cost for additional packs:/);
-    await price.fill("12.35");
+    await price.fill(" 12.35 ");
     assert.equal(await packCost.locator("strong").textContent(),"£"+((expectedPacks-2)*12.35).toFixed(2));
     const packDownloadButton=pitchPreview.getByRole("button",{name:"Download preliminary pack review JSON"});
     const [packDownload]=await Promise.all([page.waitForEvent("download"),packDownloadButton.click()]);
