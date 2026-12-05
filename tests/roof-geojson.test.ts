@@ -360,3 +360,12 @@ test('standalone span SVG includes an annotated diagonal only when requested',as
  assert.match(svg,/stroke-dasharray="5 3"/);
  assert.throws(()=>geographicOutlineSvg(points,{span:{fromIndex:0,toIndex:0}}));
 });
+
+test('footprint bounding dimensions distinguish east–west from north–south at UK latitude',async()=>{
+ const {geographicFootprintExtents}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,52],[0.001,52],[0.001,52.001],[0,52.001]];
+ const extents=geographicFootprintExtents(points);
+ assert.ok(Math.abs(extents.northSouthMetres-111.19508)<0.0001);
+ assert.ok(extents.eastWestMetres>68&&extents.eastWestMetres<69);
+ assert.deepEqual(geographicFootprintExtents([...points].reverse()),extents);
+});
