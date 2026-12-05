@@ -183,3 +183,5 @@ The geographic preview includes an approximate ground-scale bar derived from its
 The north-up geographic map now has a true-north indicator anchored to the viewport. It stays the same visual size through zoom and does not intercept map clicks. Desktop/mobile tests check initial placement, zoom and fit recovery. The indicator is not a magnetic heading or survey calibration.
 
 Survey span tool draws a temporary dashed line between the selected roof corner and a second corner. It reports the approximate straight-line horizontal distance, including diagonals, without altering boundary, pitch or exports. Browser checks cover drawing and clearing; unit coverage checks a known diagonal.
+
+Fit measured span frames both endpoints of the temporary corner-to-corner measurement, reusing the edge-fit padding and zoom bounds. Desktop/mobile checks pan away, refit the span, verify both endpoints are visible and confirm clearing disables the control. Coordinates and exports are unchanged.
