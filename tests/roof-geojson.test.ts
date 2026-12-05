@@ -369,3 +369,12 @@ test('footprint bounding dimensions distinguish east–west from north–south a
  assert.ok(extents.eastWestMetres>68&&extents.eastWestMetres<69);
  assert.deepEqual(geographicFootprintExtents([...points].reverse()),extents);
 });
+
+test('outline SVG adds north-aligned bounds only when requested',async()=>{
+ const {geographicOutlineSvg}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0,0.002]];
+ assert.ok(!geographicOutlineSvg(points).includes('North-aligned footprint bounds'));
+ const annotated=geographicOutlineSvg(points,{showFootprintBounds:true});
+ assert.match(annotated,/<rect aria-label="North-aligned footprint bounds"/);
+ assert.match(annotated,/Approximate bounds: 111.20 m E–W × 222.39 m N–S/);
+});

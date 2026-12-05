@@ -185,13 +185,23 @@ export function parseGeographicImport(text:string):[number,number][] {
 }
 
 /** Standalone review illustration with numeric-only geometry; no imagery or approval claims. */
-export function geographicOutlineSvg(points:[number,number][],options:{showEdgeLengths?:boolean;span?:{fromIndex:number;toIndex:number}}={}):string {
+export function geographicOutlineSvg(points:[number,number][],options:{showEdgeLengths?:boolean;showFootprintBounds?:boolean;span?:{fromIndex:number;toIndex:number}}={}):string {
  const valid=parseRoofGeoJson(roofGeoJsonExport(points));
  const outline=geographicProjectedOutline(valid),distances=geographicDistances(valid);
  const edgeLabels=options.showEdgeLengths?`<g aria-label="Preliminary edge length labels">${outline.split(' ').map((coordinate,i,vertices)=>{
   const [x,y]=coordinate.split(',').map(Number),[nx,ny]=vertices[(i+1)%vertices.length].split(',').map(Number),edge=distances.edges[i];
   return `<text x="${(x+nx)/2}" y="${(y+ny)/2-5}" text-anchor="${(x+nx)/2<60?'start':(x+nx)/2>240?'end':'middle'}" font-size="7" stroke="white" stroke-width="2" paint-order="stroke">${edge.from}→${edge.to}: ~${edge.metres.toFixed(2)} m</text>`;
  }).join('')}</g>`:'';
+ const bounds=options.showFootprintBounds?(()=>{
+  const vertices=outline.split(' ').map(pair=>pair.split(',').map(Number));
+  const xs=vertices.map(v=>v[0]),ys=vertices.map(v=>v[1]);
+  const x=Math.min(...xs),y=Math.min(...ys);
+  const {eastWestMetres,northSouthMetres}=geographicFootprintExtents(valid);
+  return {
+   overlay:`<rect aria-label="North-aligned footprint bounds" x="${x}" y="${y}" width="${Math.max(...xs)-x}" height="${Math.max(...ys)-y}" fill="none" stroke="#6546a0" stroke-width="1.5" stroke-dasharray="5 3"/>`,
+   readout:`<text x="10" y="357" font-size="7">Approximate bounds: ${eastWestMetres.toFixed(2)} m E–W × ${northSouthMetres.toFixed(2)} m N–S</text>`,
+  };
+ })():null;
  const span=options.span?geographicSpanReviewRecord(valid,options.span.fromIndex,options.span.toIndex):null;
  const spanOverlay=span?(()=>{
   const vertices=outline.split(' ').map(pair=>pair.split(',').map(Number));
@@ -208,12 +218,12 @@ export function geographicOutlineSvg(points:[number,number][],options:{showEdgeL
 <desc id="description">North-up local projected outline. Unverified horizontal measurements; no imagery. Do not measure from this drawing or use it for construction.</desc>
 <metadata>${JSON.stringify({status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',geometry:JSON.parse(roofGeoJsonExport(valid)).geometry})}</metadata>
 <rect width="300" height="360" fill="white"/>
-<g fill="#172c42" font-family="sans-serif"><polygon points="${outline}" fill="#d6e6f2" stroke="#304b6b" stroke-width="1"/>${spanOverlay}${labels}${edgeLabels}
+<g fill="#172c42" font-family="sans-serif"><polygon points="${outline}" fill="#d6e6f2" stroke="#304b6b" stroke-width="1"/>${bounds?.overlay??''}${spanOverlay}${labels}${edgeLabels}
 <text x="285" y="12" font-size="8">N ↑</text>
 ${spanSummary}
 <text x="10" y="319" font-size="7">Horizontal footprint: ~${geographicArea(valid).toFixed(2)} m² · Perimeter: ~${distances.perimeterMetres.toFixed(2)} m</text>
 <text x="10" y="332" font-size="7">North-up local projection. No slope, openings or waste allowance.</text>
-<text x="10" y="345" font-size="7">Unverified. Do not measure from drawing or use for construction.</text></g></svg>`;
+<text x="10" y="345" font-size="7">Unverified. Do not measure from drawing or use for construction.</text>${bounds?.readout??''}</g></svg>`;
 }
 
 /** Convert a point in the 300-unit outline projection back to WGS84 coordinates. */

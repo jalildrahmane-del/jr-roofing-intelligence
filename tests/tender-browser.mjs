@@ -395,6 +395,12 @@ try {
     });
     const [x,y,w,h]=bounds.rectangle;
     [x,y,x+w,y+h].forEach((value,i)=>assert.ok(Math.abs(value-bounds.extrema[i])<1e-9));
+    const [boundsDownload]=await Promise.all([
+      page.waitForEvent("download"),geoPreview.getByRole("button",{name:"Download geographic outline SVG",exact:true}).click(),
+    ]);
+    const boundsDrawing=readFileSync(await boundsDownload.path(),"utf8");
+    assert.ok(boundsDrawing.includes('aria-label="North-aligned footprint bounds"'));
+    assert.match(boundsDrawing,/Approximate bounds: [0-9.]+ m E–W × [0-9.]+ m N–S/);
     await boundsToggle.uncheck();
     assert.equal(await boundsOverlay.count(),0);
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
