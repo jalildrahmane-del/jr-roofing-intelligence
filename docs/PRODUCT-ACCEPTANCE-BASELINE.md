@@ -185,3 +185,5 @@ The north-up geographic map now has a true-north indicator anchored to the viewp
 Survey span tool draws a temporary dashed line between the selected roof corner and a second corner. It reports the approximate straight-line horizontal distance, including diagonals, without altering boundary, pitch or exports. Browser checks cover drawing and clearing; unit coverage checks a known diagonal.
 
 Fit measured span frames both endpoints of the temporary corner-to-corner measurement, reusing the edge-fit padding and zoom bounds. Desktop/mobile checks pan away, refit the span, verify both endpoints are visible and confirm clearing disables the control. Coordinates and exports are unchanged.
+
+Temporary roof spans now show their initial bearing in degrees true, from the selected corner to the target corner. Edge and span bearings share the same calculation. Desktop/mobile browser coverage compares both for the same endpoints, and unit checks verify cardinal directions. No magnetic heading, export or geometry change.

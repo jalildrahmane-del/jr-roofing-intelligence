@@ -395,6 +395,13 @@ try {
 
     const span=await geoPreview.getByText(/^Approximate straight-line span:/).locator("strong").textContent();
     assert.ok(Number.parseFloat(span)>0);
+    const spanReadout=geoPreview.getByText(/^Approximate straight-line span:/);
+    assert.match(await spanReadout.textContent(),/Span direction from corner 3 to 1: [0-9.]+° true/);
+    await spanSelect.selectOption("3");
+    const selectedEdgeReadout=await geoPreview.getByText(/^Selected edge: 3 → 4/).textContent();
+    const edgeBearing=selectedEdgeReadout.match(/Initial bearing: ([0-9.]+° true)/)[1];
+    assert.ok((await spanReadout.textContent()).includes("Span direction from corner 3 to 4: "+edgeBearing));
+
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await spanSelect.selectOption("");
     assert.equal(await spanLine.count(),0);
