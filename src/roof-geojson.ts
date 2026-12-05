@@ -150,6 +150,10 @@ export function geographicMeasurementCsv(points: [number,number][]): string {
  }
  rows.push(['perimeter','','','','','','',distances.perimeterMetres,'m','spherical-haversine',...common,'','','']);
  rows.push(['footprint_area','','','','','','',geographicArea(valid),'m2','spherical-chamberlain-duquette',...common,'','','']);
+ const {eastWestMetres,northSouthMetres}=geographicFootprintExtents(valid);
+ const extentContext=[...common.slice(0,3),common[3]+'; enclosing box dimension and not a roof edge'];
+ rows.push(['footprint_extent_east_west','','','','','','',eastWestMetres,'m','local-spherical-equirectangular-mid-latitude',...extentContext,'','','']);
+ rows.push(['footprint_extent_north_south','','','','','','',northSouthMetres,'m','local-spherical-equirectangular-mid-latitude',...extentContext,'','','']);
  return rows.map(row=>row.join(',')).join('\r\n')+'\r\n';
 }
 
