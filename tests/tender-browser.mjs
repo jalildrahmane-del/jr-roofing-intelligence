@@ -1217,6 +1217,11 @@ try {
 
     await geoPreview.getByRole("button",{name:"Restore saved geographic outline",exact:true}).click();
     assert.equal(await savedComparison.count(),0);
+    await geoInput.setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...revisionReview,saved:null,change:{footprintAreaSquareMetres:999999}}))});
+    await savedComparison.waitFor();
+    assert.deepEqual(await savedComparison.getByRole("row",{name:/Footprint/}).locator("td").allTextContents(),footprintComparison);
+    await geoPreview.getByRole("button",{name:"Restore saved geographic outline",exact:true}).click();
+    assert.equal(await savedComparison.count(),0);
     await geoPreview.getByRole("button",{name:"Clear geographic preview",exact:true}).click();
     await geoPreview.getByText("Preview cleared; the saved geographic outline is unchanged.",{exact:true}).waitFor();
     assert.equal(await areaPanel.count(),0);
