@@ -415,3 +415,14 @@ test('measurement review can identify the displayed local image without importin
  referenceImage.bounds=null;
  assert.deepEqual(parseGeographicImport(JSON.stringify({...JSON.parse(raw),referenceImage})),points);
 });
+
+test('pitch review links displayed imagery without changing area or restoring source claims',async()=>{
+ const {geographicPitchPreviewRecord}=await import('../src/roof-geojson.ts');
+ const points:[number,number][]=[[0,0],[0.001,0],[0,0.001]];
+ const image={sha256:'b'.repeat(64),bounds:{west:-0.01,south:-0.01,east:0.01,north:0.01}};
+ const baseline=geographicPitchPreviewRecord(points,'degrees',30,10,5);
+ const record=geographicPitchPreviewRecord(points,'degrees',30,10,5,image);
+ assert.equal(record.areaIncludingWasteM2,baseline.areaIncludingWasteM2);
+ assert.deepEqual(record.referenceImage,JSON.parse(geographicMeasurementRecord(points,image)).referenceImage);
+ assert.deepEqual(parseGeographicImport(JSON.stringify({...record,referenceImage:{approved:true}})),points);
+});

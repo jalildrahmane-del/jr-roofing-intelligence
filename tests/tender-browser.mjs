@@ -876,6 +876,12 @@ try {
     assert.deepEqual(JSON.parse(spanJson).referenceImage,visibleMeasurement.referenceImage);
     assert.deepEqual(JSON.parse(sourceSpanSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
     assert.ok(!sourceSpanSvg.includes("<image"));
+    const tracePitch=geoPreview.getByLabel("Assumed pitch (degrees)",{exact:true});
+    await tracePitch.fill("30");
+    const tracedPitchRecord=JSON.parse(await downloadSpan("Download preliminary pitch preview JSON"));
+    assert.deepEqual(tracedPitchRecord.referenceImage,visibleMeasurement.referenceImage);
+    assert.ok(tracedPitchRecord.grossSurfaceAreaM2>tracedPitchRecord.horizontalAreaM2);
+
 
 
     await geoPreview.getByLabel("Show reference image",{exact:true}).uncheck();
@@ -883,6 +889,10 @@ try {
     assert.ok(!(await downloadOutlineSvg()).includes("referenceImage"));
     assert.equal(JSON.parse(await downloadSpan("Download preliminary span review JSON")).referenceImage,undefined);
     assert.ok(!(await downloadSpan("Download preliminary span SVG")).includes("referenceImage"));
+    const hiddenPitchRecord=JSON.parse(await downloadSpan("Download preliminary pitch preview JSON"));
+    assert.equal(hiddenPitchRecord.referenceImage,undefined);
+    assert.equal(hiddenPitchRecord.grossSurfaceAreaM2,tracedPitchRecord.grossSurfaceAreaM2);
+    await tracePitch.fill("");
     await spanTargetSelect.selectOption(previousSpanTarget);
     await geoPreview.getByLabel("Show reference image",{exact:true}).check();
 

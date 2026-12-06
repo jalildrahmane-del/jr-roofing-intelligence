@@ -297,7 +297,7 @@ export function geographicWasteAdjustedArea(netAreaM2:number,wastePercent:number
  return adjusted;
 }
 
-export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number,openingSurfaceAreaM2?:number,wasteAllowancePercent?:number) {
+export function geographicPitchPreviewRecord(points:[number,number][],unit:GeographicPitchUnit,value:number,openingSurfaceAreaM2?:number,wasteAllowancePercent?:number,image?:MeasurementImageReference) {
  const outline=roofGeoJsonExport(points);
  const validated=parseRoofGeoJson(outline);
  const horizontalAreaM2=geographicArea(validated);
@@ -307,7 +307,7 @@ export function geographicPitchPreviewRecord(points:[number,number][],unit:Geogr
  const areaIncludingWasteM2=wasteAllowancePercent===undefined?undefined:geographicWasteAdjustedArea(grossSurfaceAreaM2-(openingSurfaceAreaM2??0),wasteAllowancePercent);
  return {
   format:'jr-geographic-pitch-preview',version:1,status:'preliminary-unverified',
-  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(outline),
+  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(outline),referenceImage:measurementImageReference(validated,image),
   assumedPitch:{unit,value},horizontalAreaM2,grossSurfaceAreaM2,
   ...(openingSurfaceAreaM2===undefined?{}:{openingSurfaceAreaM2,netSurfaceAreaM2:grossSurfaceAreaM2-openingSurfaceAreaM2}),
   ...(wasteAllowancePercent===undefined?{}:{wasteAllowancePercent,areaIncludingWasteM2}),

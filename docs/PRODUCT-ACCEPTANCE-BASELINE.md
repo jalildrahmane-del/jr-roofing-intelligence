@@ -219,3 +219,5 @@ Geographic measurement JSON links a displayed local raster to its separate sourc
 The geographic outline SVG preserves the displayed reference image fingerprint and applied bounds in metadata, with a short fingerprint printed below the illustration. The local raster itself is excluded, and hiding the image removes the reference from the export. Unit and browser tests reconcile the SVG metadata with measurement JSON.
 
 The preliminary span JSON and annotated SVG now carry the same displayed local image fingerprint and applied WGS84 bounds as the complete measurement export. Hidden images and raster pixels are excluded. Reopening span JSON still restores validated geometry only. Unit and browser checks reconcile actual downloads.
+
+Pitch preview JSON and the pitch snapshot in pack review now identify the displayed local reference image by fingerprint and applied WGS84 bounds. No imagery is embedded, and hiding the image omits the reference. Tests verify unchanged area calculations and geometry-only import.
