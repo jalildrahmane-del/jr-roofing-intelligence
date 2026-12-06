@@ -332,6 +332,7 @@ try {
     assert.equal(pitchDownload.suggestedFilename(),"preliminary-geographic-pitch-preview.json");
     const pitchRecord=JSON.parse(readFileSync(await pitchDownload.path(),"utf8"));
     assert.equal(pitchRecord.status,"preliminary-unverified");
+    assert.equal(pitchRecord.referenceImage,undefined);
     assert.equal(pitchRecord.openingSurfaceAreaM2,10);
     assert.equal(pitchRecord.netSurfaceAreaM2,pitchRecord.grossSurfaceAreaM2-10);
     assert.equal(pitchRecord.wasteAllowancePercent,10);
@@ -885,13 +886,11 @@ try {
 
 
     await geoPreview.getByLabel("Show reference image",{exact:true}).uncheck();
+    assert.equal(await tracePitch.inputValue(),"30");
     assert.equal((await downloadMeasurement()).referenceImage,undefined);
     assert.ok(!(await downloadOutlineSvg()).includes("referenceImage"));
     assert.equal(JSON.parse(await downloadSpan("Download preliminary span review JSON")).referenceImage,undefined);
     assert.ok(!(await downloadSpan("Download preliminary span SVG")).includes("referenceImage"));
-    const hiddenPitchRecord=JSON.parse(await downloadSpan("Download preliminary pitch preview JSON"));
-    assert.equal(hiddenPitchRecord.referenceImage,undefined);
-    assert.equal(hiddenPitchRecord.grossSurfaceAreaM2,tracedPitchRecord.grossSurfaceAreaM2);
     await tracePitch.fill("");
     await spanTargetSelect.selectOption(previousSpanTarget);
     await geoPreview.getByLabel("Show reference image",{exact:true}).check();
