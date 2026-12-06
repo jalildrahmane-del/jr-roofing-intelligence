@@ -669,6 +669,12 @@ try {
     const previewRemoval=geoPreview.getByRole("button",{name:"Preview geographic vertex removal",exact:true});
     await previewRemoval.click();
     const removalPanel=geoPreview.getByRole("region",{name:"Preview vertex removal"});
+    const removalDrawing=removalPanel.getByRole("img",{name:"Roof comparison before removing corner 2"});
+    const currentDrawingPoints=await moveMap.locator("polygon").getAttribute("points");
+    assert.equal(await removalDrawing.locator('[aria-label="Current roof outline"]').getAttribute("points"),currentDrawingPoints);
+    assert.deepEqual((await removalDrawing.locator('[aria-label="Outline after removal"]').getAttribute("points")).split(" "),currentDrawingPoints.split(" ").filter((_,i)=>i!==1));
+    assert.equal(await removalDrawing.locator('[aria-label="Corner to remove"]').count(),1);
+
     assert.equal(await geoPreview.locator("li").count(),4);
     await removalPanel.getByRole("button",{name:"Cancel vertex removal",exact:true}).click();
     assert.equal(await removalPanel.count(),0);
