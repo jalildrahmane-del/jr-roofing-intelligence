@@ -106,7 +106,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {onSave && <button type="button" disabled={saving || importing || !points} onClick={async()=>{if(!points)return;setSaving(true);setError('');try{await onSave(roofGeoJsonExport(points));}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>{saving?'Saving geographic outline…':'Save geographic roof revision'}</button>}
  {onSave && saved != null && <button type="button" disabled={saving} onClick={async()=>{setSaving(true);setError('');try{await onSave(null);}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>Remove saved geographic outline</button>}
  {error&&<p role="alert">{error}</p>}
- {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p>{extents&&<p>Approximate north-aligned footprint extents: {extents.eastWestMetres.toFixed(2)} m east–west × {extents.northSouthMetres.toFixed(2)} m north–south. These are bounding dimensions, not individual roof edges.</p>}<p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p>{points&&<SinglePitchPreview key={pitchRevision} horizontalArea={area} points={points} importing={importing}/>}</section>}
+ {area!==null&&<section aria-label="Preliminary geographic footprint area"><h4>Preliminary footprint area</h4><p>Approximate horizontal footprint: <strong>{area.toFixed(2)}</strong> m²</p>{extents&&<p>Approximate north-aligned footprint extents: {extents.eastWestMetres.toFixed(2)} m east–west × {extents.northSouthMetres.toFixed(2)} m north–south. These are bounding dimensions, not individual roof edges.</p>}<p>Spherical approximation from the current boundary, not sloped roof area. Excludes pitch, openings and waste. Independently verify before estimating or construction; not adopted into quantities.</p>{points&&<SinglePitchPreview key={pitchRevision} horizontalArea={area} points={points} importing={importing} image={displayedImage}/>}</section>}
  {distances&&<section aria-label="Preliminary geographic distances"><h4>Preliminary horizontal distances</h4><p>Spherical estimate from imported coordinates; excludes roof slope and elevation. Independently verify before estimating or construction.</p><p>Approximate perimeter: {distances.perimeterMetres.toFixed(2)} m</p><table><thead><tr><th>Edge</th><th>Approximate length (m)</th><th>Initial bearing (° true)</th></tr></thead><tbody>{distances.edges.map((edge,i)=><tr key={edge.from}><td><button type="button" aria-label={`Select roof edge ${edge.from} to ${edge.to}`} aria-pressed={i===edgeIndex} disabled={movingCorner||(coordinateDraftPending&&i!==edgeIndex)} onClick={()=>setSelectedIndex(i)}>{edge.from} → {edge.to}</button></td><td>{edge.metres.toFixed(2)}</td><td>{formatBearing(bearings[i].degrees)}</td></tr>)}</tbody></table><p>Initial spherical bearings run clockwise from true north (0°), following the numbered edge direction, including the closing edge. Not magnetic compass headings or verified survey directions.</p></section>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([geographicOutlineSvg(points,{showEdgeLengths,showFootprintBounds,image:displayedImage})],{type:'image/svg+xml'}));
@@ -120,7 +120,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const url=URL.createObjectURL(new Blob([geographicMeasurementRecord(points,displayedImage)],{type:'application/json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-measurements.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download geographic measurement record</button>}
- {points&&imageVisible&&imageFrame&&<p>The measurement JSON, outline SVG and span downloads include the displayed image fingerprint and bounds. It does not include image pixels.</p>}
+ {points&&imageVisible&&imageFrame&&<p>The measurement JSON, outline SVG, span and pitch review downloads include the displayed image fingerprint and bounds. It does not include image pixels.</p>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([geographicMeasurementCsv(points)],{type:'text/csv;charset=utf-8'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-measurements.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -285,7 +285,7 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
  </details>;
 }
 
-function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:number;points:[number,number][];importing:boolean}) {
+function SinglePitchPreview({horizontalArea,points,importing,image}:{horizontalArea:number;points:[number,number][];importing:boolean;image?:GeographicImage}) {
  const [pitch,setPitch]=useState('');
  const [openings,setOpenings]=useState('');
  const [previousOpenings,setPreviousOpenings]=useState<string|null>(null);
@@ -307,7 +307,7 @@ function SinglePitchPreview({horizontalArea,points,importing}:{horizontalArea:nu
   try {withWaste=geographicWasteAdjustedArea(netArea,wastePercent);}
   catch {invalidWaste=true;}
  }
- const reviewRecord=()=>geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea,waste===''?undefined:wastePercent);
+ const reviewRecord=()=>geographicPitchPreviewRecord(points,unit,Number(pitch),openings===''?undefined:openingArea,waste===''?undefined:wastePercent,image);
  return <fieldset>
   <legend>Optional single-pitch preview</legend>
   <label>Pitch input unit <select value={unit} onChange={e=>{setUnit(e.target.value==='rise-per-12'?'rise-per-12':e.target.value==='percent'?'percent':'degrees');setPitch('');}}>
