@@ -82,9 +82,12 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const pan=(x:number,y:number)=>setCentre(p=>clampCentre(p.x+x*30/zoom,p.y+y*30/zoom));
  const drag=useRef<{id:number;clientX:number;clientY:number;x:number;y:number;inverse:DOMMatrix}|null>(null);
  const coordinateLookup=useMemo(()=>points?geographicCoordinateLookup(points):null,[points]);
+ const [pointerPlacement,setPointerPlacement]=useState<{x:number;y:number}|null>(null);
+ useLayoutEffect(()=>setPointerPlacement(null),[movingCorner,points,centre,zoom]);
+ const placementPosition=pointerPlacement??centre;
  let markerCoordinate;
  if(movingCorner&&coordinateLookup){
-  try{markerCoordinate=coordinateLookup(centre.x,centre.y);}catch{/* The viewport can extend past valid WGS84 coordinates. */}
+  try{markerCoordinate=coordinateLookup(placementPosition.x,placementPosition.y);}catch{/* The viewport can extend past valid WGS84 coordinates. */}
  }
  const placementStart=points?.[selectedIndex];
  const placementDistance=markerCoordinate&&placementStart?geographicPointDistance(placementStart,markerCoordinate):null;
@@ -214,10 +217,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <button type="button" aria-pressed={movingCorner} disabled={!movingCorner&&(coordinateDraftPending||importing||saving)} onClick={()=>{setPickingSpan(false);setMapAction('move');setMovingCorner(v=>!v);setError('');}}>{movingCorner?'Cancel map edit':'Move selected corner on map'}</button>
  <button type="button" disabled={movingCorner||coordinateDraftPending||importing||saving||points.length>=500} onClick={()=>{setPickingSpan(false);setMapAction('insert');setMovingCorner(true);setError('');}}>Insert corner on map after selected</button>
  {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. For keyboard placement, focus the map, pan the centre marker to the target and press Enter. Hold Shift with an arrow key for smaller steps. Press Escape to cancel.</p>}
- {movingCorner&&<p aria-live="polite">{markerCoordinate?`Placement longitude, latitude: ${markerCoordinate.map(value=>value.toFixed(7)).join(', ')}`:'Placement marker is outside WGS84 bounds.'}</p>}
+ {movingCorner&&<p aria-live={pointerPlacement?"off":"polite"}>{markerCoordinate?`Placement longitude, latitude: ${markerCoordinate.map(value=>value.toFixed(7)).join(', ')}`:'Placement marker is outside WGS84 bounds.'}</p>}
  {placementDistance!==null&&<p>Approximate horizontal distance from corner {selectedIndex+1} to placement marker: <strong>{placementDistance.toFixed(2)} m</strong>.</p>}
  {placementEdges&&<p>Approximate candidate edges: corner {placementEdges.previousIndex+1} to marker <strong>{placementEdges.incoming.toFixed(2)} m</strong>; marker to corner {placementEdges.nextIndex+1} <strong>{placementEdges.outgoing.toFixed(2)} m</strong>. Preview only.</p>}
- {placementWarning&&<p aria-live="polite">Cannot place at the marker: {placementWarning}</p>}
+ {placementWarning&&<p aria-live={pointerPlacement?"off":"polite"}>Cannot place at the marker: {placementWarning}</p>}
  {placementArea!==null&&area!==null&&<p>Approximate footprint after placement: <strong>{placementArea.toFixed(2)}</strong> m² ({(placementArea-area).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})} m² change). Current outline stays unchanged until placement.</p>}
 
  {placementPerimeter!==null&&distances&&<p>Approximate perimeter after placement: <strong>{placementPerimeter.toFixed(2)}</strong> m ({(placementPerimeter-distances.perimeterMetres).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})} m change).</p>}
@@ -265,7 +268,15 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const svg=e.currentTarget,matrix=svg.getScreenCTM();if(!matrix)return;
  drag.current={id:e.pointerId,clientX:e.clientX,clientY:e.clientY,...centre,inverse:matrix.inverse()};
  svg.setPointerCapture(e.pointerId);
- }} onPointerMove={e=>{
+ }} onPointerLeave={()=>setPointerPlacement(null)} onPointerMove={e=>{
+ if(movingCorner&&e.pointerType==='mouse'){
+  const matrix=e.currentTarget.getScreenCTM();
+  if(matrix){
+   const position=new DOMPoint(Math.floor(e.clientX),Math.floor(e.clientY)).matrixTransform(matrix.inverse());
+   if(Number.isFinite(position.x)&&Number.isFinite(position.y))setPointerPlacement({x:position.x,y:position.y});
+  }
+  return;
+ }
  const start=drag.current;if(!start||start.id!==e.pointerId)return;
  const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
  setCentre(clampCentre(start.x-start.inverse.a*dx-start.inverse.c*dy,start.y-start.inverse.b*dx-start.inverse.d*dy));
@@ -275,6 +286,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }
  if(e.target!==e.currentTarget||e.altKey||e.ctrlKey||e.metaKey)return;
  const step=e.shiftKey?0.1:1;
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','+','=','-','Enter'].includes(e.key))setPointerPlacement(null);
  switch(e.key){
   case 'ArrowLeft':pan(-step,0);break;
   case 'ArrowRight':pan(step,0);break;
@@ -301,7 +313,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </g>}<g aria-label="True north indicator" transform={`translate(${centre.x+125/zoom},${centre.y-120/zoom}) scale(${1/zoom})`} pointerEvents="none">
  <text y="0" textAnchor="middle" fontSize="11" fill="#172c42" stroke="white" strokeWidth="2" paintOrder="stroke">N</text>
  <path d="M0 5 L-5 15 L0 13 L5 15 Z" fill="#172c42" stroke="white" strokeWidth="1"/>
- </g>{placementAnchor&&<line aria-label="Placement distance guide" x1={placementAnchor[0]} y1={placementAnchor[1]} x2={centre.x} y2={centre.y} stroke="#172c42" strokeWidth={1.5/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{placementEdges&&<polyline aria-label="Candidate roof edges" points={`${projectedCorners[placementEdges.previousIndex].join(',')} ${centre.x},${centre.y} ${projectedCorners[placementEdges.nextIndex].join(',')}`} fill="none" stroke="#246b54" strokeWidth={2/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{movingCorner&&<g aria-label="Keyboard placement centre" transform={`translate(${centre.x},${centre.y}) scale(${1/zoom})`} pointerEvents="none" fill="none">
+ </g>{placementAnchor&&<line aria-label="Placement distance guide" x1={placementAnchor[0]} y1={placementAnchor[1]} x2={placementPosition.x} y2={placementPosition.y} stroke="#172c42" strokeWidth={1.5/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{placementEdges&&<polyline aria-label="Candidate roof edges" points={`${projectedCorners[placementEdges.previousIndex].join(',')} ${placementPosition.x},${placementPosition.y} ${projectedCorners[placementEdges.nextIndex].join(',')}`} fill="none" stroke="#246b54" strokeWidth={2/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{movingCorner&&<g aria-label={pointerPlacement?'Pointer placement marker':'Keyboard placement centre'} transform={`translate(${placementPosition.x},${placementPosition.y}) scale(${1/zoom})`} pointerEvents="none" fill="none">
  <path d="M-8 0 H8 M0 -8 V8" stroke="white" strokeWidth="4"/>
  <path d="M-8 0 H8 M0 -8 V8" stroke="#172c42" strokeWidth="2"/>
  </g>}</svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{

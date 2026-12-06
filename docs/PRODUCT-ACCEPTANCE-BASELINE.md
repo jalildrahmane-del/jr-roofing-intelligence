@@ -257,3 +257,5 @@ Revision comparison JSON can be reopened as a working outline. Only the validate
 Local roof revision comparisons can be downloaded as a standalone SVG at the same scale as the on-screen overlay. The diagram labels footprint and perimeter changes and embeds the matching preliminary JSON metadata without image pixels. The SVG is unavailable if the outlines do not fit a common local extent.
 
 Roof drawing and aerial tools load only when an editable roof is selected. The existing workflows stay usable while the editor loads, and a failed load is confined to the drawing panel. Browser coverage verifies the drawing bundle is absent before roof selection and is loaded when needed.
+
+In aerial map edit mode, mouse movement previews the candidate edges and horizontal measurements at the pointer. Leaving the map or resuming keyboard navigation returns the preview to the keyboard marker. The boundary updates only on valid placement. Desktop/mobile-width Chromium checks compare a pointer preview with the committed footprint.
