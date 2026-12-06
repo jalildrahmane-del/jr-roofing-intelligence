@@ -862,10 +862,28 @@ try {
     assert.deepEqual(JSON.parse(sourceSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
     assert.ok(sourceSvg.includes(imageRecord.image.sha256.slice(0,12)));
     assert.ok(!sourceSvg.includes("<image"));
+    const spanTargetSelect=geoPreview.getByLabel("Measure span to corner");
+    const previousSpanTarget=await spanTargetSelect.inputValue();
+    const availableSpanTarget=await spanTargetSelect.locator("option").nth(1).getAttribute("value");
+    await spanTargetSelect.selectOption(availableSpanTarget);
+    const downloadSpan=async(name)=>{
+      const pending=page.waitForEvent("download");
+      await geoPreview.getByRole("button",{name,exact:true}).click();
+      return readFileSync(await (await pending).path(),"utf8");
+    };
+    const spanJson=await downloadSpan("Download preliminary span review JSON");
+    const sourceSpanSvg=await downloadSpan("Download preliminary span SVG");
+    assert.deepEqual(JSON.parse(spanJson).referenceImage,visibleMeasurement.referenceImage);
+    assert.deepEqual(JSON.parse(sourceSpanSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
+    assert.ok(!sourceSpanSvg.includes("<image"));
+
 
     await geoPreview.getByLabel("Show reference image",{exact:true}).uncheck();
     assert.equal((await downloadMeasurement()).referenceImage,undefined);
     assert.ok(!(await downloadOutlineSvg()).includes("referenceImage"));
+    assert.equal(JSON.parse(await downloadSpan("Download preliminary span review JSON")).referenceImage,undefined);
+    assert.ok(!(await downloadSpan("Download preliminary span SVG")).includes("referenceImage"));
+    await spanTargetSelect.selectOption(previousSpanTarget);
     await geoPreview.getByLabel("Show reference image",{exact:true}).check();
 
     await geoPreview.getByRole("button",{name:"Reset fields to applied image",exact:true}).click();
