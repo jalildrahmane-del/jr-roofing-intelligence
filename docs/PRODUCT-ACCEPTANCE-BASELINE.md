@@ -231,3 +231,5 @@ GeoJSON roof outlines can include a finite elevation at every vertex. Import val
 Map corner moves and insertions support keyboard placement: focus the map in edit mode, pan the centre marker and press Enter. Placement uses the same boundary validation and undo history as pointer editing. Desktop/mobile Chromium checks insert a corner using the keyboard and undo it.
 
 Keyboard map placement displays the current longitude and latitude and offers a tenth-size nudge with Shift plus an arrow key. The same validated inverse projection is used to place the corner. Browser coverage checks the readout moves with the marker before inserting and undoing a corner.
+
+Map edit mode shows a temporary guide and approximate horizontal distance from the selected corner to the keyboard placement marker. This helps judge a move or insertion before applying it. The guide stays out of downloads and disappears on leaving edit mode; desktop/mobile browser checks exercise these viewport updates.

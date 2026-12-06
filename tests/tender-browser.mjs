@@ -589,13 +589,23 @@ try {
     assert.equal(await reticle.getAttribute("transform"),"translate(120,150) scale(1)");
     const placement=geoPreview.getByText(/^Placement longitude, latitude:/);
     const originalPlacement=await placement.textContent();
+    const placementDistance=geoPreview.getByText(/^Approximate horizontal distance from corner 4 to placement marker:/);
+    const distanceBeforeNudge=Number((await placementDistance.locator("strong").textContent()).split(" ")[0]);
+    assert.ok(distanceBeforeNudge>0);
+    const guide=moveMap.locator('[aria-label="Placement distance guide"]');
+    assert.equal(await guide.getAttribute("x2"),"120");
+
     await moveMap.press("Shift+ArrowLeft");
     assert.equal(await reticle.getAttribute("transform"),"translate(117,150) scale(1)");
     assert.notEqual(await placement.textContent(),originalPlacement);
+    assert.notEqual(Number((await placementDistance.locator("strong").textContent()).split(" ")[0]),distanceBeforeNudge);
+    assert.equal(await guide.getAttribute("x2"),"117");
+
 
     await moveMap.press("Enter");
     assert.equal(await geoPreview.locator("li").count(),5);
     assert.equal(await reticle.count(),0);
+    assert.equal(await guide.count(),0);
     await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");
