@@ -237,3 +237,5 @@ Map edit mode shows a temporary guide and approximate horizontal distance from t
 Map edit mode previews the two candidate edges meeting at the placement marker, with their approximate horizontal lengths. Moving a corner previews its neighbouring edges; inserting previews the two segments of the split edge, including closure. The preview does not validate or commit geometry. Desktop/mobile browser checks reconcile the preview with the applied lengths.
 
 Aerial corner editing now warns before placement when the keyboard marker would make an invalid boundary, using the same checks as pointer and keyboard commits. Moving the marker to a valid point clears the warning. Browser coverage confirms duplicate-point warnings and recovery without changing the outline.
+
+A valid aerial corner placement now previews the resulting horizontal footprint and its change from the current outline. Invalid candidates show no area, and current measurements remain untouched until placement. Browser checks compare the preview with the applied footprint.
