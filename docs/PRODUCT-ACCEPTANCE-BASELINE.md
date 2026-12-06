@@ -217,3 +217,5 @@ Touch scrolling over the geographic map is available by default. The optional to
 Geographic measurement JSON links a displayed local raster to its separate source record through the SHA-256 fingerprint and applied WGS84 bounds. Hidden imagery is excluded, and no pixels or source notes are embedded. Version 1 reopening still imports validated boundary only. Unit and browser checks cover traceability and omission.
 
 The geographic outline SVG preserves the displayed reference image fingerprint and applied bounds in metadata, with a short fingerprint printed below the illustration. The local raster itself is excluded, and hiding the image removes the reference from the export. Unit and browser tests reconcile the SVG metadata with measurement JSON.
+
+The preliminary span JSON and annotated SVG now carry the same displayed local image fingerprint and applied WGS84 bounds as the complete measurement export. Hidden images and raster pixels are excluded. Reopening span JSON still restores validated geometry only. Unit and browser checks reconcile actual downloads.

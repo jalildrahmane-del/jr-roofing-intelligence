@@ -333,13 +333,13 @@ export function geographicPreviewMetresPerUnit(points:[number,number][]):number 
 }
 
 /** Standalone preliminary evidence for a selected corner span. */
-export function geographicSpanReviewRecord(points:[number,number][],fromIndex:number,toIndex:number) {
+export function geographicSpanReviewRecord(points:[number,number][],fromIndex:number,toIndex:number,image?:MeasurementImageReference) {
  const boundary=roofGeoJsonExport(points),valid=parseRoofGeoJson(boundary);
  if(!Number.isInteger(fromIndex)||!Number.isInteger(toIndex)||!valid[fromIndex]||!valid[toIndex]||fromIndex===toIndex)throw Error('Select two different roof corners.');
  const a=valid[fromIndex],b=valid[toIndex];
  return {
   format:'jr-geographic-span-review',version:1,status:'preliminary-unverified',
-  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(boundary),
+  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',boundary:JSON.parse(boundary),referenceImage:measurementImageReference(valid,image),
   from:{corner:fromIndex+1,coordinate:a},to:{corner:toIndex+1,coordinate:b},
   horizontalDistanceMetres:geographicPointDistance(a,b),initialBearingDegreesTrue:geographicPointBearing(a,b),
   method:'Spherical great-circle distance and initial true bearing.',
