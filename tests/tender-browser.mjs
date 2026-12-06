@@ -1137,7 +1137,9 @@ try {
     assert.equal(await geoPreview.locator("li").count(),0);
     assert.equal(await geoInput.inputValue(), "");
     // A delayed replacement must not resurrect a preview the user cleared.
-    await geoInput.setInputFiles({name:"roof.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
+    const roofWithElevations=JSON.parse(validGeo);
+    roofWithElevations.coordinates[0]=roofWithElevations.coordinates[0].map(([lon,lat],i)=>[lon,lat,i===3?100:100+i]);
+    await geoInput.setInputFiles({name:"roof-with-elevations.geojson",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(roofWithElevations))});
     await geoPreview.getByText("3 geographic boundary points loaded. Longitude, latitude in degrees; not metres.",{exact:true}).waitFor();
     await page.evaluate(() => {
       window.__originalGeoFileText = File.prototype.text;
