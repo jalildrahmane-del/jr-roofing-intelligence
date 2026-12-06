@@ -211,3 +211,5 @@ The geographic measurement CSV appends preliminary east–west and north–south
 The geographic map can be focused directly for keyboard navigation: arrow keys pan, plus/minus zoom and Home fits the boundary. Corner buttons retain their existing keyboard behavior. Browser checks exercise the viewport with local imagery attached and verify the boundary is unchanged.
 
 Drag the geographic map to pan a local reference image or outline without changing geometry. Pointer capture keeps the gesture active across the map boundary; corner selection and active edit/span modes retain their existing behavior. Browser coverage checks viewport movement and unchanged geometry.
+
+Touch scrolling over the geographic map is available by default. The optional touch drag control enables finger panning and gives scrolling back to the page during corner editing or span selection. Mouse drag and keyboard navigation remain available; browser checks exercise the gesture policy and edit-mode transition.
