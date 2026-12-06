@@ -1188,6 +1188,17 @@ try {
     const undoDownload=await undoDownloadPending;
     assert.deepEqual(JSON.parse(readFileSync(await undoDownload.path(),"utf8")).geometry.coordinates,JSON.parse(validGeo).coordinates);
     assert.equal(await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).isDisabled(),true);
+    const savedComparison=geoPreview.getByRole("region",{name:"Compare with saved roof outline"});
+    assert.equal(await savedComparison.count(),0);
+    await geoInput.setInputFiles({name:"working-outline.geojson",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(exportedGeo))});
+    await savedComparison.waitFor();
+    const footprintComparison=await savedComparison.getByRole("row",{name:/Footprint/}).locator("td").allTextContents();
+    assert.equal(footprintComparison[0],(expectedFootprint/1.1).toFixed(2));
+    assert.equal(footprintComparison[1],expectedFootprint.toFixed(2));
+    assert.ok(footprintComparison[2].startsWith("+"));
+    assert.deepEqual(await savedComparison.getByRole("row",{name:/Corners/}).locator("td").allTextContents(),["3","3","0"]);
+    await geoPreview.getByRole("button",{name:"Restore saved geographic outline",exact:true}).click();
+    assert.equal(await savedComparison.count(),0);
     await geoPreview.getByRole("button",{name:"Clear geographic preview",exact:true}).click();
     await geoPreview.getByText("Preview cleared; the saved geographic outline is unchanged.",{exact:true}).waitFor();
     assert.equal(await areaPanel.count(),0);

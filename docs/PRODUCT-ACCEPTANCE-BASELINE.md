@@ -245,3 +245,5 @@ A valid aerial corner placement now previews the complete horizontal perimeter a
 Corner removal now shows a validated footprint and perimeter before confirming. Cancel preserves the outline, and a confirmed removal remains undoable. Desktop/mobile browser checks compare the preview to the applied footprint and verify the three-corner minimum.
 
 The removal review now compares the current and proposed roof outlines in the same map projection, highlighting the corner to remove. The diagram leaves boundary measurements and exports unchanged until confirmation. Browser checks verify that only the selected vertex is omitted from the proposed outline.
+
+Unsaved aerial outlines now show a comparison with the saved roof revision: horizontal footprint, perimeter, and corner count with signed changes. The comparison disappears after restoring the saved geometry. Browser coverage reloads the saved revision, imports edited geometry, and checks the comparison and restore.
