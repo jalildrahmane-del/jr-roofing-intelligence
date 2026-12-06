@@ -400,6 +400,12 @@ test('measurement review can identify the displayed local image without importin
  assert.deepEqual(referenceImage.bounds,image.bounds);
  assert.equal(referenceImage.status,'preliminary-unverified');
  assert.ok(!raw.includes(image.url));
+ const svg=geographicOutlineSvg(points,{image,showFootprintBounds:true});
+ assert.deepEqual(JSON.parse(svg.match(/<metadata>(.*?)<\/metadata>/)![1]).referenceImage,referenceImage);
+ assert.match(svg,/SHA-256 prefix: aaaaaaaaaaaa/);
+ assert.ok(!svg.includes(image.url));
+ assert.ok(!geographicOutlineSvg(points).includes('referenceImage'));
+
  assert.throws(()=>geographicMeasurementRecord(points,{...image,sha256:'bad'}),/fingerprint/);
  assert.throws(()=>geographicMeasurementRecord(points,{...image,bounds:{...image.bounds,east:-0.41}}),/contain/);
  referenceImage.bounds=null;

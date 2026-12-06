@@ -102,18 +102,21 @@ export function geographicArea(points: [number,number][]): number {
  return Math.abs(integral)*6371008.8**2;
 }
 
+type MeasurementImageReference={sha256:string;bounds:GeographicImageBounds};
+function measurementImageReference(points:[number,number][],image?:MeasurementImageReference){
+ if(!image)return undefined;
+ if(!/^[a-f0-9]{64}$/.test(image.sha256))throw Error('Invalid image fingerprint.');
+ const {west,south,east,north}=image.bounds;
+ const bounds={west,south,east,north};
+ geographicImageFrame(points,bounds);
+ return {sha256:image.sha256,bounds,orientation:'north-up',status:'preliminary-unverified',
+  limitations:'Identifies the displayed local image bytes and asserted bounds only. Does not verify source, date, rights or alignment.'};
+}
+
 /** Current geometry plus reproducible preliminary measurements; never approval evidence. */
-export function geographicMeasurementRecord(points: [number,number][], image?: {sha256:string;bounds:GeographicImageBounds}): string {
+export function geographicMeasurementRecord(points: [number,number][],image?:MeasurementImageReference): string {
  const geometry=JSON.parse(roofGeoJsonExport(points)).geometry;
- let referenceImage;
- if(image){
-  if(!/^[a-f0-9]{64}$/.test(image.sha256))throw Error('Invalid image fingerprint.');
-  const {west,south,east,north}=image.bounds;
-  const bounds={west,south,east,north};
-  geographicImageFrame(points,bounds);
-  referenceImage={sha256:image.sha256,bounds,orientation:'north-up',status:'preliminary-unverified',
-   limitations:'Identifies the displayed local image bytes and asserted bounds only. Does not verify source, date, rights or alignment.'};
- }
+ const referenceImage=measurementImageReference(points,image);
  return JSON.stringify({format:'jr-geographic-measurements',version:1,status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',
   methods:{bearing:'spherical-initial-true-north',distance:'spherical-haversine',area:'spherical-chamberlain-duquette',footprintExtents:'local-spherical-equirectangular-mid-latitude',earthRadiusMetres:6371008.8},
   units:{distance:'metres',area:'square-metres',bearing:'degrees-clockwise-from-true-north'},
@@ -198,8 +201,10 @@ export function parseGeographicImport(text:string):[number,number][] {
 }
 
 /** Standalone review illustration with numeric-only geometry; no imagery or approval claims. */
-export function geographicOutlineSvg(points:[number,number][],options:{showEdgeLengths?:boolean;showFootprintBounds?:boolean;span?:{fromIndex:number;toIndex:number}}={}):string {
+export function geographicOutlineSvg(points:[number,number][],options:{showEdgeLengths?:boolean;showFootprintBounds?:boolean;image?:MeasurementImageReference;span?:{fromIndex:number;toIndex:number}}={}):string {
  const valid=parseRoofGeoJson(roofGeoJsonExport(points));
+ const referenceImage=measurementImageReference(valid,options.image);
+ const height=referenceImage?374:360;
  const outline=geographicProjectedOutline(valid),distances=geographicDistances(valid);
  const edgeLabels=options.showEdgeLengths?`<g aria-label="Preliminary edge length labels">${outline.split(' ').map((coordinate,i,vertices)=>{
   const [x,y]=coordinate.split(',').map(Number),[nx,ny]=vertices[(i+1)%vertices.length].split(',').map(Number),edge=distances.edges[i];
@@ -226,17 +231,17 @@ export function geographicOutlineSvg(points:[number,number][],options:{showEdgeL
   const [x,y]=coordinate.split(',').map(Number);
   return `<circle cx="${x}" cy="${y}" r="2" fill="#304b6b"/><text x="${x+4}" y="${y-4}" font-size="7">${i+1}</text>`;
  }).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="720" viewBox="0 0 300 360" role="img" aria-labelledby="title description">
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="${height*2}" viewBox="0 0 300 ${height}" role="img" aria-labelledby="title description">
 <title id="title">Preliminary geographic roof boundary</title>
 <desc id="description">North-up local projected outline. Unverified horizontal measurements; no imagery. Do not measure from this drawing or use it for construction.</desc>
-<metadata>${JSON.stringify({status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',geometry:JSON.parse(roofGeoJsonExport(valid)).geometry})}</metadata>
-<rect width="300" height="360" fill="white"/>
+<metadata>${JSON.stringify({status:'preliminary-unverified',crs:'EPSG:4326',coordinateOrder:'longitude,latitude',geometry:JSON.parse(roofGeoJsonExport(valid)).geometry,referenceImage})}</metadata>
+<rect width="300" height="${height}" fill="white"/>
 <g fill="#172c42" font-family="sans-serif"><polygon points="${outline}" fill="#d6e6f2" stroke="#304b6b" stroke-width="1"/>${bounds?.overlay??''}${spanOverlay}${labels}${edgeLabels}
 <text x="285" y="12" font-size="8">N ↑</text>
 ${spanSummary}
 <text x="10" y="319" font-size="7">Horizontal footprint: ~${geographicArea(valid).toFixed(2)} m² · Perimeter: ~${distances.perimeterMetres.toFixed(2)} m</text>
 <text x="10" y="332" font-size="7">North-up local projection. No slope, openings or waste allowance.</text>
-<text x="10" y="345" font-size="7">Unverified. Do not measure from drawing or use for construction.</text>${bounds?.readout??''}</g></svg>`;
+<text x="10" y="345" font-size="7">Unverified. Do not measure from drawing or use for construction.</text>${bounds?.readout??''}${referenceImage?`<text x="10" y="369" font-size="7">Reference image SHA-256 prefix: ${referenceImage.sha256.slice(0,12)} (unverified)</text>`:''}</g></svg>`;
 }
 
 /** Convert a point in the 300-unit outline projection back to WGS84 coordinates. */
