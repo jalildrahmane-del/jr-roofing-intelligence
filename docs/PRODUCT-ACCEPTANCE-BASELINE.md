@@ -223,3 +223,5 @@ The preliminary span JSON and annotated SVG now carry the same displayed local i
 Pitch preview JSON and the pitch snapshot in pack review now identify the displayed local reference image by fingerprint and applied WGS84 bounds. No imagery is embedded, and hiding the image omits the reference. Tests verify unchanged area calculations and geometry-only import.
 
 The geographic roof importer accepts a GIS GeoJSON FeatureCollection containing exactly one polygon feature. Empty or multi-feature collections and custom coordinate systems are rejected. Existing geometry limits and boundary-only import apply. Unit and desktop/mobile file-upload checks cover the new input format.
+
+GIS MultiPolygon files with exactly one polygon and no holes can now be imported as a single geographic roof outline. Multipart shapes remain rejected; export stays a canonical Polygon. Unit and desktop/mobile file-upload checks exercise this compatibility path.
