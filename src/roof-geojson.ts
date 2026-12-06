@@ -160,6 +160,29 @@ export function geographicOutlineComparison(saved:[number,number][],working:[num
  return {saved:coordinates.slice(0,first.length).join(' '),working:coordinates.slice(first.length).join(' ')};
 }
 
+/** Snapshot both boundaries for review without changing either revision. */
+export function geographicRevisionReviewRecord(saved:[number,number][],working:[number,number][]){
+ const snapshot=(points:[number,number][])=>({
+  geometry:JSON.parse(roofGeoJsonExport(points)).geometry,
+  footprintAreaSquareMetres:geographicArea(points),
+  perimeterMetres:geographicDistances(points).perimeterMetres,
+  cornerCount:points.length,
+ });
+ const before=snapshot(saved),after=snapshot(working);
+ return {
+  format:'jr-geographic-revision-review',version:1,status:'preliminary-unverified',
+  crs:'EPSG:4326',coordinateOrder:'longitude,latitude',
+  methods:{distance:'spherical-haversine',area:'spherical-chamberlain-duquette',earthRadiusMetres:6371008.8},
+  saved:before,working:after,
+  change:{
+   footprintAreaSquareMetres:after.footprintAreaSquareMetres-before.footprintAreaSquareMetres,
+   perimeterMetres:after.perimeterMetres-before.perimeterMetres,
+   cornerCount:after.cornerCount-before.cornerCount,
+  },
+  limitations:'Horizontal comparison only. The working outline is unsaved and this record does not approve or update a survey, estimate or revision.',
+ };
+}
+
 export type GeographicImageBounds={west:number;south:number;east:number;north:number};
 /** Align an already north-up WGS84 rectangular raster to the local outline viewport. */
 export function geographicImageFrame(points:[number,number][],bounds:GeographicImageBounds) {

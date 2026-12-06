@@ -474,3 +474,17 @@ test('roof comparison preserves shared vertices and local scale',async()=>{
  assert.equal(geographicOutlineComparison(saved,saved)?.saved,geographicProjectedOutline(saved));
  assert.equal(geographicOutlineComparison(saved,saved.map(([x,y])=>[x+2,y])),null);
 });
+
+test('revision review records validated boundaries and unrounded signed changes',async()=>{
+ const {geographicRevisionReviewRecord}=await import('../src/roof-geojson.ts');
+ const saved:[number,number][]=[[0,52],[0.001,52],[0,52.001]];
+ const working:[number,number][]=[[-0.001,52],saved[1],saved[2]];
+ const review=geographicRevisionReviewRecord(saved,working);
+ assert.equal(review.status,'preliminary-unverified');
+ assert.deepEqual(review.saved.geometry,JSON.parse(roofGeoJsonExport(saved)).geometry);
+ assert.deepEqual(review.working.geometry,JSON.parse(roofGeoJsonExport(working)).geometry);
+ assert.equal(review.change.footprintAreaSquareMetres,geographicArea(working)-geographicArea(saved));
+ assert.equal(review.change.perimeterMetres,geographicDistances(working).perimeterMetres-geographicDistances(saved).perimeterMetres);
+ assert.equal(review.change.cornerCount,0);
+ assert.throws(()=>geographicRevisionReviewRecord(saved,[]));
+});

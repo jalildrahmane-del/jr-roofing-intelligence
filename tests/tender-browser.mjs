@@ -1203,6 +1203,18 @@ try {
     assert.equal(footprintComparison[1],expectedFootprint.toFixed(2));
     assert.ok(footprintComparison[2].startsWith("+"));
     assert.deepEqual(await savedComparison.getByRole("row",{name:/Corners/}).locator("td").allTextContents(),["3","3","0"]);
+    const [revisionComparisonDownload]=await Promise.all([
+      page.waitForEvent("download"),
+      savedComparison.getByRole("button",{name:"Download roof revision comparison JSON",exact:true}).click(),
+    ]);
+    assert.equal(revisionComparisonDownload.suggestedFilename(),"preliminary-roof-revision-comparison.json");
+    const revisionReview=JSON.parse(readFileSync(await revisionComparisonDownload.path(),"utf8"));
+    assert.equal(revisionReview.status,"preliminary-unverified");
+    assert.deepEqual(revisionReview.saved.geometry,JSON.parse(validGeo));
+    assert.deepEqual(revisionReview.working.geometry,exportedGeo.geometry);
+    assert.equal(revisionReview.working.footprintAreaSquareMetres.toFixed(2),footprintComparison[1]);
+    assert.equal(revisionReview.change.footprintAreaSquareMetres,revisionReview.working.footprintAreaSquareMetres-revisionReview.saved.footprintAreaSquareMetres);
+
     await geoPreview.getByRole("button",{name:"Restore saved geographic outline",exact:true}).click();
     assert.equal(await savedComparison.count(),0);
     await geoPreview.getByRole("button",{name:"Clear geographic preview",exact:true}).click();
