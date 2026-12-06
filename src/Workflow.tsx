@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
 import type { Project, RecordItem, User } from "./model.ts";
 import {
   current,
@@ -15,7 +15,19 @@ import { compareTenderOptions } from "./commercial.ts";
 import "./commercial.css";
 import { roofEvidenceSummary } from "./survey-intelligence.ts";
 import "./survey-intelligence.css";
-import { RoofPlanDrawing } from "./RoofPlanDrawing.tsx";
+
+const RoofPlanDrawing=lazy(async()=>({default:(await import("./RoofPlanDrawing.tsx")).RoofPlanDrawing}));
+
+class RoofPlanLoadBoundary extends React.Component<{children:React.ReactNode},{failed:boolean}>{
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){
+    return this.state.failed
+      ? <p role="alert">The roof drawing tools could not load. Reload the page to try again.</p>
+      : this.props.children;
+  }
+}
+
 type Field = {
   name: string;
   label: string;
@@ -1191,9 +1203,11 @@ export function Workflow({
               </section>
             ))}
           {canEdit && roofs.filter(r => r.data.entityId === roofId).map(r => (
-            <RoofPlanDrawing key={r.id} savedReference={r.data.referenceImageRecord?JSON.stringify(r.data.referenceImageRecord):undefined} onSaveReference={async (record,outline)=>{await save("roof",{...r.data,previousId:r.id,roofPlan:r.data.roofPlan?JSON.stringify(r.data.roofPlan):null,geographicOutline:outline,referenceImageRecord:record});}} geographicOutline={r.data.geographicOutline} onSaveGeographic={async outline => {await save("roof", {...r.data, previousId:r.id, referenceImageRecord:undefined, roofPlan:r.data.roofPlan ? JSON.stringify(r.data.roofPlan) : null, geographicOutline:outline});}} saved={r.data.roofPlan} onSave={async (plan, image) => {
+            <RoofPlanLoadBoundary key={r.id}><Suspense fallback={<p role="status">Loading roof drawing tools…</p>}>
+            <RoofPlanDrawing savedReference={r.data.referenceImageRecord?JSON.stringify(r.data.referenceImageRecord):undefined} onSaveReference={async (record,outline)=>{await save("roof",{...r.data,previousId:r.id,roofPlan:r.data.roofPlan?JSON.stringify(r.data.roofPlan):null,geographicOutline:outline,referenceImageRecord:record});}} geographicOutline={r.data.geographicOutline} onSaveGeographic={async outline => {await save("roof", {...r.data, previousId:r.id, referenceImageRecord:undefined, roofPlan:r.data.roofPlan ? JSON.stringify(r.data.roofPlan) : null, geographicOutline:outline});}} saved={r.data.roofPlan} onSave={async (plan, image) => {
               await save("roof", { ...r.data, referenceImageRecord:undefined, geographicOutline:r.data.geographicOutline ? JSON.stringify(r.data.geographicOutline) : null, roofPlan: JSON.stringify(plan), ...(image ? {roofPlanImage: image} : {}), previousId: r.id });
             }} />
+            </Suspense></RoofPlanLoadBoundary>
           ))}
           {canEdit && !roofs.length && <p>Create a roof survey first to attach a revisioned roof plan.</p>}
           {canEdit && (

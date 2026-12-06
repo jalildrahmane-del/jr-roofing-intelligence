@@ -36,6 +36,11 @@ try {
     page = await context.newPage(),
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const drawingRequests=[];
+  page.on("request",request=>{
+    if(/\/assets\/RoofPlanDrawing-[^/]+\.js$/.test(new URL(request.url()).pathname))drawingRequests.push(request.url());
+  });
+
   mkdirSync("artifacts", { recursive: true });
   const date = new Date().toISOString().slice(0, 10),
     future = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
@@ -119,12 +124,14 @@ try {
   await page
     .getByRole("link", { name: "Roof Survey Intelligence", exact: true })
     .click();
+  assert.equal(drawingRequests.length,0);
   await roof("Main warehouse", 100);
   await roof("Annexe", 94);
   await page.getByRole("button", { name: /Main warehouse · 100/ }).click();
   // Exercise the real download and SVG screen transform at desktop and mobile sizes.
   const sketch = page.locator(".roof-plan-drawing");
   await sketch.getByText("Preview georeferenced roof outline", {exact:true}).click();
+  assert.equal(drawingRequests.length,1);
   const geoInput=sketch.getByLabel("Roof GeoJSON file");
   const geoPreview=sketch.locator("details").filter({has:page.getByText("Preview georeferenced roof outline", {exact:true})});
   const validGeo=JSON.stringify({type:"Polygon",coordinates:[[[-0.4,51.8],[-0.399,51.8],[-0.399,51.801],[-0.4,51.8]]]});

@@ -255,3 +255,5 @@ The aerial revision comparison can be downloaded as preliminary JSON with both v
 Revision comparison JSON can be reopened as a working outline. Only the validated working geometry is imported; the saved project boundary and calculated differences are sourced from the current project, ignoring claims in the file. Unit and desktop/mobile browser checks cover file reopening and invalid inputs.
 
 Local roof revision comparisons can be downloaded as a standalone SVG at the same scale as the on-screen overlay. The diagram labels footprint and perimeter changes and embeds the matching preliminary JSON metadata without image pixels. The SVG is unavailable if the outlines do not fit a common local extent.
+
+Roof drawing and aerial tools load only when an editable roof is selected. The existing workflows stay usable while the editor loads, and a failed load is confined to the drawing panel. Browser coverage verifies the drawing bundle is absent before roof selection and is loaded when needed.
