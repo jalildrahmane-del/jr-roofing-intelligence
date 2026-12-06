@@ -2,7 +2,7 @@ import {roofWholePackCount} from './roof-pack-coverage.ts';
 import {parseRoofPackPricePence} from './roof-pack-price.ts';
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicFootprintExtents, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateAt, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicFootprintExtents, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateLookup, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -81,10 +81,15 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  y:Math.max(Math.min(0,imageFrame?.y??0),Math.min(Math.max(300,imageFrame?imageFrame.y+imageFrame.height:300),y))});
  const pan=(x:number,y:number)=>setCentre(p=>clampCentre(p.x+x*30/zoom,p.y+y*30/zoom));
  const drag=useRef<{id:number;clientX:number;clientY:number;x:number;y:number;inverse:DOMMatrix}|null>(null);
+ const coordinateLookup=useMemo(()=>points?geographicCoordinateLookup(points):null,[points]);
+ let markerCoordinate;
+ if(movingCorner&&coordinateLookup){
+  try{markerCoordinate=coordinateLookup(centre.x,centre.y);}catch{/* The viewport can extend past valid WGS84 coordinates. */}
+ }
  const applyMapPosition=(x:number,y:number)=>{
- if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;
+ if(!movingCorner||!points||!coordinateLookup||coordinateDraftPending||importing||saving)return;
  try {
- const coordinate=geographicCoordinateAt(points,x,y);
+ const coordinate=coordinateLookup(x,y);
  const candidate=mapAction==='insert'?[...points.slice(0,selectedIndex+1),coordinate,...points.slice(selectedIndex+1)]:points.map((p,i)=>i===selectedIndex?coordinate:p);
  const next=parseRoofGeoJson(roofGeoJsonExport(candidate));
  if(mapAction==='insert')setSelectedIndex(selectedIndex+1);
@@ -151,7 +156,8 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }}>Redo geographic edit</button><div role="group" aria-label="Geographic outline navigation">
  <button type="button" aria-pressed={movingCorner} disabled={!movingCorner&&(coordinateDraftPending||importing||saving)} onClick={()=>{setPickingSpan(false);setMapAction('move');setMovingCorner(v=>!v);setError('');}}>{movingCorner?'Cancel map edit':'Move selected corner on map'}</button>
  <button type="button" disabled={movingCorner||coordinateDraftPending||importing||saving||points.length>=500} onClick={()=>{setPickingSpan(false);setMapAction('insert');setMovingCorner(true);setError('');}}>Insert corner on map after selected</button>
- {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. For keyboard placement, focus the map, pan the centre marker to the target and press Enter. Press Escape to cancel.</p>}
+ {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. For keyboard placement, focus the map, pan the centre marker to the target and press Enter. Hold Shift with an arrow key for smaller steps. Press Escape to cancel.</p>}
+ {movingCorner&&<p aria-live="polite">{markerCoordinate?`Placement longitude, latitude: ${markerCoordinate.map(value=>value.toFixed(7)).join(', ')}`:'Placement marker is outside WGS84 bounds.'}</p>}
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
  <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>
@@ -205,11 +211,12 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   e.preventDefault();setPickingSpan(false);if(movingCorner){setMovingCorner(false);setError('');}return;
  }
  if(e.target!==e.currentTarget||e.altKey||e.ctrlKey||e.metaKey)return;
+ const step=e.shiftKey?0.1:1;
  switch(e.key){
-  case 'ArrowLeft':pan(-1,0);break;
-  case 'ArrowRight':pan(1,0);break;
-  case 'ArrowUp':pan(0,-1);break;
-  case 'ArrowDown':pan(0,1);break;
+  case 'ArrowLeft':pan(-step,0);break;
+  case 'ArrowRight':pan(step,0);break;
+  case 'ArrowUp':pan(0,-step);break;
+  case 'ArrowDown':pan(0,step);break;
   case '+':case '=':setZoom(z=>Math.min(8,z*2));break;
   case '-':setZoom(z=>Math.max(minZoom,z/2));break;
   case 'Home':fitView();break;
