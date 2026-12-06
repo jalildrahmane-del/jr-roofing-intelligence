@@ -272,7 +272,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  if(movingCorner&&e.pointerType==='mouse'){
   const matrix=e.currentTarget.getScreenCTM();
   if(matrix){
-   const position=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+   const position=new DOMPoint(Math.floor(e.clientX),Math.floor(e.clientY)).matrixTransform(matrix.inverse());
    if(Number.isFinite(position.x)&&Number.isFinite(position.y))setPointerPlacement({x:position.x,y:position.y});
   }
   return;
