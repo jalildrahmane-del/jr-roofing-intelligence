@@ -241,3 +241,5 @@ Aerial corner editing now warns before placement when the keyboard marker would 
 A valid aerial corner placement now previews the resulting horizontal footprint and its change from the current outline. Invalid candidates show no area, and current measurements remain untouched until placement. Browser checks compare the preview with the applied footprint.
 
 A valid aerial corner placement now previews the complete horizontal perimeter and its change from the current outline. Invalid candidates show no perimeter; the preview remains separate from current measurements until the edit is applied. Browser checks compare the preview with the applied perimeter.
+
+Corner removal now shows a validated footprint and perimeter before confirming. Cancel preserves the outline, and a confirmed removal remains undoable. Desktop/mobile browser checks compare the preview to the applied footprint and verify the three-corner minimum.

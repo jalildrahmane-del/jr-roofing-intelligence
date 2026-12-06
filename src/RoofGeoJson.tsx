@@ -177,7 +177,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <p>Comparison controls only affect this preview; image bounds, source record and roof coordinates are unchanged.</p>
  </fieldset>}
  {points&&imagery&&!imageFrame&&<p role="alert">Reference image hidden: its bounds no longer contain the roof. Update the image bounds or remove it.</p>}
- {points&&<><GeoEditor onPendingChange={setCoordinateDraftPending} edges={distances?.edges??[]} points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;setMovingCorner(false);request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
+ {points&&<><GeoEditor removalBlocked={importing||saving} onPendingChange={setCoordinateDraftPending} edges={distances?.edges??[]} points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;setMovingCorner(false);request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
  const previous=history.at(-1);if(!previous)return;request.current++;setImporting(false);setFuture(f=>[...f.slice(-19),points]);setPoints(previous);resetPitch();setHistory(h=>h.slice(0,-1));setError('');resetView();
  }}>Undo geographic edit</button><button type="button" disabled={!future.length} onClick={()=>{
  const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);resetPitch();setFuture(f=>f.slice(0,-1));setError('');resetView();
@@ -285,12 +285,14 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </details>;
 }
 
-function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onApply}:{onPendingChange:(pending:boolean)=>void;edges:ReturnType<typeof geographicDistances>['edges'];points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
+function GeoEditor({removalBlocked,onPendingChange,edges,points,index,setIndex,openRequest,onApply}:{removalBlocked:boolean;onPendingChange:(pending:boolean)=>void;edges:ReturnType<typeof geographicDistances>['edges'];points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
  const [longitude,setLongitude]=useState(String(points[index][0])),[latitude,setLatitude]=useState(String(points[index][1])),[error,setError]=useState('');
+ const [removal,setRemoval]=useState<{boundary:typeof points;index:number;next:typeof points;area:number;perimeter:number}|null>(null);
+ const candidate=removal?.boundary===points&&removal.index===index?removal:null;
  const pending=longitude!==String(points[index][0])||latitude!==String(points[index][1]);
  useLayoutEffect(()=>{onPendingChange(pending);},[pending,onPendingChange]);
  const editor=useRef<HTMLDetailsElement>(null);
- useLayoutEffect(()=>{setLongitude(String(points[index][0]));setLatitude(String(points[index][1]));setError('');},[points,index]);
+ useLayoutEffect(()=>{setLongitude(String(points[index][0]));setLatitude(String(points[index][1]));setRemoval(null);setError('');},[points,index]);
  useLayoutEffect(()=>{if(editor.current)editor.current.open=false;},[points]);
  useLayoutEffect(()=>{if(openRequest>0&&editor.current)editor.current.open=true;},[openRequest]);
  return <details ref={editor}><summary>Edit geographic vertex</summary>
@@ -329,9 +331,18 @@ function GeoEditor({onPendingChange,edges,points,index,setIndex,openRequest,onAp
  }}>Insert midpoint after selected</button>
  <p>Midpoint uses the current boundary, not unapplied coordinate fields. It splits the edge to the next vertex (or back to vertex 1). The new corner stays selected for adjustment; this is a tracing aid, not a surveyed point.</p>
  <p>To add a corner, enter its coordinates and insert it after the selected vertex. The entire boundary must remain valid.</p>
- <button type="button" disabled={points.length<=3} onClick={()=>{
- try {const next=points.filter((_,i)=>i!==index);const validated=parseRoofGeoJson(roofGeoJsonExport(next));setError('');onApply(validated);}catch(e){setError((e as Error).message);}
- }}>Remove geographic vertex</button>
+ <button type="button" disabled={points.length<=3||pending||removalBlocked} onClick={()=>{
+ try {
+  const next=points.filter((_,i)=>i!==index);
+  const area=geographicArea(next),perimeter=geographicDistances(next).perimeterMetres;
+  setRemoval({boundary:points,index,next,area,perimeter});setError('');
+ }catch(e){setRemoval(null);setError((e as Error).message);}
+ }}>Preview geographic vertex removal</button>
+ {candidate&&<section aria-label="Preview vertex removal">
+  <p>Remove corner {index+1}? The resulting footprint is approximately <strong>{candidate.area.toFixed(2)}</strong> m² with a perimeter of <strong>{candidate.perimeter.toFixed(2)}</strong> m. The outline is unchanged until you confirm.</p>
+  <button type="button" disabled={pending||removalBlocked} onClick={()=>{setRemoval(null);onApply(candidate.next);}}>Remove geographic vertex</button>
+  <button type="button" onClick={()=>setRemoval(null)}>Cancel vertex removal</button>
+ </section>}
  {error&&<p role="alert">{error}</p>}
  </details>;
 }
