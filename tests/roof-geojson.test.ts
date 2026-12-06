@@ -21,6 +21,19 @@ test('imports a single roof from a GIS feature collection without trusting metad
   assert.throws(()=>parseGeographicImport(JSON.stringify(value)),/custom CRS/);
  }
 });
+test('normalises single-part GIS MultiPolygons without choosing among parts or holes',()=>{
+ const multi={type:'MultiPolygon',coordinates:[polygon.coordinates]};
+ const feature={type:'Feature',geometry:multi,properties:{approved:true}};
+ const expected=polygon.coordinates[0].slice(0,-1);
+ for(const value of [multi,feature,{type:'FeatureCollection',features:[feature]}]){
+  const points=parseGeographicImport(JSON.stringify(value));
+  assert.deepEqual(points,expected);
+  assert.deepEqual(JSON.parse(roofGeoJsonExport(points)).geometry,polygon);
+ }
+ for(const coordinates of [[],[polygon.coordinates,polygon.coordinates],[[...polygon.coordinates,...polygon.coordinates]],[null]]){
+  assert.throws(()=>parseGeographicImport(JSON.stringify({...multi,coordinates})));
+ }
+});
 test('rejects unclosed, invalid, oversized and unsupported geographic outlines',()=>{
  for(const p of [{type:'Point',coordinates:[0,0]},{...polygon,crs:{}},{...polygon,coordinates:[polygon.coordinates[0],polygon.coordinates[0]]},{...polygon,coordinates:[[[0,91],[1,0],[0,0],[0,91]]]}, {...polygon,coordinates:[polygon.coordinates[0].slice(0,-1)]}])assert.throws(()=>parseRoofGeoJson(JSON.stringify(p)));
  assert.throws(()=>parseRoofGeoJson(' '.repeat(100001)));

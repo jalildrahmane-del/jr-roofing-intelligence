@@ -1131,7 +1131,8 @@ try {
     await geoInput.setInputFiles({name:"bad.geojson",mimeType:"application/json",buffer:Buffer.from('{"type":"Point"}')});
     await geoPreview.getByRole("alert").waitFor();
     assert.equal(await geoPreview.locator("li").count(),0);
-    await geoInput.setInputFiles({name:"roof.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
+    const singlePartRoof={type:"MultiPolygon",coordinates:[JSON.parse(validGeo).coordinates]};
+    await geoInput.setInputFiles({name:"single-part-roof.geojson",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(singlePartRoof))});
     await geoPreview.getByRole("button",{name:"Clear geographic preview"}).click();
     assert.equal(await geoPreview.locator("li").count(),0);
     assert.equal(await geoInput.inputValue(), "");
