@@ -249,3 +249,5 @@ The removal review now compares the current and proposed roof outlines in the sa
 Unsaved aerial outlines now show a comparison with the saved roof revision: horizontal footprint, perimeter, and corner count with signed changes. The comparison disappears after restoring the saved geometry. Browser coverage reloads the saved revision, imports edited geometry, and checks the comparison and restore.
 
 The saved-versus-working roof comparison now includes a same-scale overlay. Unchanged vertices coincide, while moved corners remain visible. Outlines beyond a common local extent retain the numeric comparison without an overlay. Unit and browser checks cover shared vertex alignment.
+
+The aerial revision comparison can be downloaded as preliminary JSON with both validated WGS84 boundaries and unrounded footprint, perimeter and corner-count differences. It is a review snapshot; it does not save or approve the edit. Unit and browser checks cover closure, numeric changes and actual downloads.

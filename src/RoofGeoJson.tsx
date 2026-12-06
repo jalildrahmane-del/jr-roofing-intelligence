@@ -2,7 +2,7 @@ import {roofWholePackCount} from './roof-pack-coverage.ts';
 import {parseRoofPackPricePence} from './roof-pack-price.ts';
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicFootprintExtents, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateLookup, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, geographicOutlineComparison, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicFootprintExtents, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateLookup, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, geographicOutlineComparison, geographicRevisionReviewRecord, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -153,6 +153,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
     {label:'Corners',before:savedPoints.length,after:points.length,decimals:0},
    ].map(({label,before,after,decimals})=><tr key={label}><th scope="row">{label}</th><td>{before.toFixed(decimals)}</td><td>{after.toFixed(decimals)}</td><td>{(after-before).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:decimals,maximumFractionDigits:decimals})}</td></tr>)}
   </tbody></table>
+  <button type="button" disabled={importing||saving} onClick={()=>downloadPreviewJson('preliminary-roof-revision-comparison.json',geographicRevisionReviewRecord(savedPoints,points))}>Download roof revision comparison JSON</button>
  </section>}
  {savedPoints && (dirty || !points) && <button type="button" disabled={saving} onClick={()=>{request.current++;setImporting(false);setPoints(savedPoints);resetPitch();setHistory([]);setFuture([]);setError('');resetView();}}>Restore saved geographic outline</button>}
  <details><summary>Paste GeoJSON boundary</summary>
