@@ -9,6 +9,18 @@ test('reads polygon and feature without trusting arbitrary properties',()=>{
  assert.equal(parseRoofGeoJson(JSON.stringify(polygon)).length,3);
  assert.deepEqual(parseRoofGeoJson(JSON.stringify({type:'Feature',geometry:polygon,properties:{area:999}})),polygon.coordinates[0].slice(0,-1));
 });
+test('imports a single roof from a GIS feature collection without trusting metadata',()=>{
+ const feature={type:'Feature',geometry:polygon,properties:{approved:true,area:999}};
+ const collection={type:'FeatureCollection',features:[feature]};
+ const points=polygon.coordinates[0].slice(0,-1);
+ assert.deepEqual(parseGeographicImport(JSON.stringify(collection)),points);
+ for(const features of [[],[feature,feature],[polygon],[{...feature,geometry:null}]]){
+  assert.throws(()=>parseGeographicImport(JSON.stringify({...collection,features})));
+ }
+ for(const value of [{...collection,crs:{}},{...collection,features:[{...feature,crs:{}}]}]){
+  assert.throws(()=>parseGeographicImport(JSON.stringify(value)),/custom CRS/);
+ }
+});
 test('rejects unclosed, invalid, oversized and unsupported geographic outlines',()=>{
  for(const p of [{type:'Point',coordinates:[0,0]},{...polygon,crs:{}},{...polygon,coordinates:[polygon.coordinates[0],polygon.coordinates[0]]},{...polygon,coordinates:[[[0,91],[1,0],[0,0],[0,91]]]}, {...polygon,coordinates:[polygon.coordinates[0].slice(0,-1)]}])assert.throws(()=>parseRoofGeoJson(JSON.stringify(p)));
  assert.throws(()=>parseRoofGeoJson(' '.repeat(100001)));
