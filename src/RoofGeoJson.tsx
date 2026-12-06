@@ -81,6 +81,16 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  y:Math.max(Math.min(0,imageFrame?.y??0),Math.min(Math.max(300,imageFrame?imageFrame.y+imageFrame.height:300),y))});
  const pan=(x:number,y:number)=>setCentre(p=>clampCentre(p.x+x*30/zoom,p.y+y*30/zoom));
  const drag=useRef<{id:number;clientX:number;clientY:number;x:number;y:number;inverse:DOMMatrix}|null>(null);
+ const applyMapPosition=(x:number,y:number)=>{
+ if(!movingCorner||!points||coordinateDraftPending||importing||saving)return;
+ try {
+ const coordinate=geographicCoordinateAt(points,x,y);
+ const candidate=mapAction==='insert'?[...points.slice(0,selectedIndex+1),coordinate,...points.slice(selectedIndex+1)]:points.map((p,i)=>i===selectedIndex?coordinate:p);
+ const next=parseRoofGeoJson(roofGeoJsonExport(candidate));
+ if(mapAction==='insert')setSelectedIndex(selectedIndex+1);
+ request.current++;setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setError('');setMovingCorner(false);fitView();setOpenEditorRequest(n=>n+1);
+ }catch(err){setError((err as Error).message);}
+ };
  const applyImport=(next:[number,number][])=>{
   if(JSON.stringify(next)===JSON.stringify(points))return;
   setHistory(h=>points?[...h.slice(-19),points]:[]);setFuture([]);setPoints(next);resetPitch();resetView();
@@ -141,7 +151,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }}>Redo geographic edit</button><div role="group" aria-label="Geographic outline navigation">
  <button type="button" aria-pressed={movingCorner} disabled={!movingCorner&&(coordinateDraftPending||importing||saving)} onClick={()=>{setPickingSpan(false);setMapAction('move');setMovingCorner(v=>!v);setError('');}}>{movingCorner?'Cancel map edit':'Move selected corner on map'}</button>
  <button type="button" disabled={movingCorner||coordinateDraftPending||importing||saving||points.length>=500} onClick={()=>{setPickingSpan(false);setMapAction('insert');setMovingCorner(true);setError('');}}>Insert corner on map after selected</button>
- {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. Cancel or press Escape while focused on the map to leave map editing mode.</p>}
+ {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. For keyboard placement, focus the map, pan the centre marker to the target and press Enter. Press Escape to cancel.</p>}
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
  <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>
@@ -203,6 +213,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   case '+':case '=':setZoom(z=>Math.min(8,z*2));break;
   case '-':setZoom(z=>Math.max(minZoom,z/2));break;
   case 'Home':fitView();break;
+  case 'Enter':if(!movingCorner)return;applyMapPosition(centre.x,centre.y);break;
   default:return;
  }
  e.preventDefault();
@@ -211,11 +222,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  try {
  const svg=e.currentTarget,matrix=svg.getScreenCTM();if(!matrix)throw Error('Map position is unavailable.');
  const cursor=svg.createSVGPoint();cursor.x=e.clientX;cursor.y=e.clientY;const location=cursor.matrixTransform(matrix.inverse());
- const coordinate=geographicCoordinateAt(points,location.x,location.y);
- const candidate=mapAction==='insert'?[...points.slice(0,selectedIndex+1),coordinate,...points.slice(selectedIndex+1)]:points.map((p,i)=>i===selectedIndex?coordinate:p);
- const next=parseRoofGeoJson(roofGeoJsonExport(candidate));
- if(mapAction==='insert')setSelectedIndex(selectedIndex+1);
- request.current++;setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setError('');setMovingCorner(false);fitView();setOpenEditorRequest(n=>n+1);
+ applyMapPosition(location.x,location.y);
  }catch(err){setError((err as Error).message);}
  }} style={{cursor:movingCorner?'crosshair':pickingSpan?undefined:'grab',touchAction:touchPan&&!movingCorner&&!pickingSpan?'none':'auto'}} role="group" aria-label="Imported roof outline in longitude and latitude" viewBox={`${centre.x-150/zoom} ${centre.y-150/zoom} ${300/zoom} ${300/zoom}`}><title>North-up local projected outline</title>{imagery&&imageFrame&&imageVisible&&<image aria-label="Local reference imagery" href={imagery.url} opacity={imageOpacity} {...imageFrame} preserveAspectRatio="none" pointerEvents="none"/>}<polygon points={outline} fill={imagery&&imageFrame&&imageVisible?"#d6e6f233":"#d6e6f2"} stroke="#304b6b" strokeWidth={2/zoom} />{showFootprintBounds&&projectedBounds&&<rect {...projectedBounds} aria-label="North-aligned footprint bounds" fill="none" stroke="#6546a0" strokeWidth={2/zoom} strokeDasharray={`${6/zoom} ${4/zoom}`} pointerEvents="none"/>}{edgeStart&&edgeEnd&&<line aria-label={`Selected edge ${edgeIndex+1} to ${(edgeIndex+1)%projectedCorners.length+1}`} x1={edgeStart[0]} y1={edgeStart[1]} x2={edgeEnd[0]} y2={edgeEnd[1]} stroke="#b04410" strokeWidth={4/zoom} pointerEvents="none"/>}{edgeStart&&spanEnd&&<line aria-label="Preliminary corner span" x1={edgeStart[0]} y1={edgeStart[1]} x2={spanEnd[0]} y2={spanEnd[1]} stroke="#1c6651" strokeWidth={3/zoom} strokeDasharray={`${6/zoom} ${4/zoom}`} pointerEvents="none"/>}{showEdgeLengths&&distances&&<g aria-label="Preliminary edge length labels" pointerEvents="none">{outline.split(' ').map((coordinate,i,vertices)=>{const [x,y]=coordinate.split(',').map(Number);const [nx,ny]=vertices[(i+1)%vertices.length].split(',').map(Number);const edge=distances.edges[i];return <text key={i} x={(x+nx)/2} y={(y+ny)/2-8/zoom} textAnchor="middle" fontSize={11/zoom} fill="#172c42" stroke="white" strokeWidth={3/zoom} paintOrder="stroke">{edge.from}→{edge.to}: ~{edge.metres.toFixed(2)} m</text>;})}</g>}{outline.split(' ').map((coordinate,i)=>{const [x,y]=coordinate.split(',').map(Number);return <g key={i} role="button" tabIndex={0} aria-label={pickingSpan?`Use geographic vertex ${i+1} as span target`:`Select geographic vertex ${i+1}`} aria-pressed={pickingSpan?i===spanTarget:i===selectedIndex} aria-disabled={markerDisabled(i)} onClick={()=>activateMarker(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activateMarker(i);}}} style={{cursor:'pointer'}}><circle cx={x} cy={y} r={3/zoom} fill={i===selectedIndex?'#b04410':'#304b6b'} /><text x={x+5/zoom} y={y-5/zoom} fontSize={12/zoom} fill="#172c42" stroke="white" strokeWidth={2/zoom} paintOrder="stroke">{i+1}</text><circle cx={x} cy={y} r={12/zoom} fill="transparent" stroke={i===selectedIndex?'#b04410':'transparent'} strokeWidth={1/zoom}/></g>;})}{scaleMetres>0&&<g aria-label={`Approximate map scale: ${scaleLabel}`} transform={`translate(${centre.x-132/zoom},${centre.y+132/zoom})`} pointerEvents="none">
  <line x2={scaleMetres/metresPerUnit} stroke="white" strokeWidth={5/zoom}/>
@@ -224,7 +231,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </g>}<g aria-label="True north indicator" transform={`translate(${centre.x+125/zoom},${centre.y-120/zoom}) scale(${1/zoom})`} pointerEvents="none">
  <text y="0" textAnchor="middle" fontSize="11" fill="#172c42" stroke="white" strokeWidth="2" paintOrder="stroke">N</text>
  <path d="M0 5 L-5 15 L0 13 L5 15 Z" fill="#172c42" stroke="white" strokeWidth="1"/>
- </g></svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{
+ </g>{movingCorner&&<g aria-label="Keyboard placement centre" transform={`translate(${centre.x},${centre.y}) scale(${1/zoom})`} pointerEvents="none" fill="none">
+ <path d="M-8 0 H8 M0 -8 V8" stroke="white" strokeWidth="4"/>
+ <path d="M-8 0 H8 M0 -8 V8" stroke="#172c42" strokeWidth="2"/>
+ </g>}</svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([roofGeoJsonExport(points)],{type:'application/geo+json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-roof-outline.geojson';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download validated GeoJSON outline</button><button type="button" disabled={importing} onClick={()=>{
