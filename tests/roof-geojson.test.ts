@@ -463,3 +463,14 @@ test('pitch review links displayed imagery without changing area or restoring so
  assert.deepEqual(record.referenceImage,JSON.parse(geographicMeasurementRecord(points,image)).referenceImage);
  assert.deepEqual(parseGeographicImport(JSON.stringify({...record,referenceImage:{approved:true}})),points);
 });
+
+test('roof comparison preserves shared vertices and local scale',async()=>{
+ const {geographicOutlineComparison}=await import('../src/roof-geojson.ts');
+ const saved:[number,number][]=[[0,52],[0.001,52],[0,52.001]];
+ const working:[number,number][]=[[-0.001,52],saved[1],saved[2]];
+ const comparison=geographicOutlineComparison(saved,working)!;
+ assert.notEqual(comparison.saved,comparison.working);
+ assert.deepEqual(comparison.saved.split(' ').slice(1),comparison.working.split(' ').slice(1));
+ assert.equal(geographicOutlineComparison(saved,saved)?.saved,geographicProjectedOutline(saved));
+ assert.equal(geographicOutlineComparison(saved,saved.map(([x,y])=>[x+2,y])),null);
+});

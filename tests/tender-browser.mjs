@@ -1073,11 +1073,11 @@ try {
     assert.equal(await geoPreview.locator("li").count(),3);
     assert.deepEqual(await geoPreview.locator("svg g[role=button] text").allTextContents(),["1","2","3"]);
     await geoPreview.getByRole("button",{name:"Zoom in outline",exact:true}).click();
-    assert.equal(await geoPreview.locator("svg polygon").getAttribute("stroke-width"),"1");
+    assert.equal(await geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true}).locator("polygon").getAttribute("stroke-width"),"1");
     assert.equal(await geoPreview.locator("svg circle").first().getAttribute("r"),"1.5");
     assert.equal(await geoPreview.locator("svg g[role=button] text").first().getAttribute("font-size"),"6");
     await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
-    assert.equal(await geoPreview.locator("svg polygon").getAttribute("stroke-width"),"2");
+    assert.equal(await geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true}).locator("polygon").getAttribute("stroke-width"),"2");
     const csvPending=page.waitForEvent("download");
     await geoPreview.getByRole("button",{name:"Download geographic coordinates CSV",exact:true}).click();
     const csvDownload=await csvPending;
@@ -1090,7 +1090,7 @@ try {
     await geoPreview.getByRole("button",{name:"Import pasted geographic outline",exact:true}).click();
     await geoPreview.getByRole("alert").waitFor();
     assert.equal(await geoPreview.locator("li").count(),3);
-    const projectedVertices=(await geoPreview.locator("svg polygon").getAttribute("points")).split(' ').map(p=>p.split(',').map(Number));
+    const projectedVertices=(await geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude",exact:true}).locator("polygon").getAttribute("points")).split(' ').map(p=>p.split(',').map(Number));
     const projectedRatio=(projectedVertices[1][0]-projectedVertices[0][0])/(projectedVertices[1][1]-projectedVertices[2][1]);
     assert.ok(Math.abs(projectedRatio-1.1*Math.cos(51.8005*Math.PI/180))<1e-7);
     assert.ok((await geoPreview.textContent()).includes("Local spherical equirectangular preview"));
@@ -1192,6 +1192,12 @@ try {
     assert.equal(await savedComparison.count(),0);
     await geoInput.setInputFiles({name:"working-outline.geojson",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(exportedGeo))});
     await savedComparison.waitFor();
+    const revisionDrawing=savedComparison.getByRole("img",{name:"Saved and working roof outlines at the same scale"});
+    const savedDrawing=(await revisionDrawing.locator('[aria-label="Saved outline"]').getAttribute("points")).split(" ");
+    const workingDrawing=(await revisionDrawing.locator('[aria-label="Working outline"]').getAttribute("points")).split(" ");
+    assert.notEqual(savedDrawing[0],workingDrawing[0]);
+    assert.deepEqual(savedDrawing.slice(1),workingDrawing.slice(1));
+
     const footprintComparison=await savedComparison.getByRole("row",{name:/Footprint/}).locator("td").allTextContents();
     assert.equal(footprintComparison[0],(expectedFootprint/1.1).toFixed(2));
     assert.equal(footprintComparison[1],expectedFootprint.toFixed(2));
