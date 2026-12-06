@@ -129,9 +129,25 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   setHistory(h=>points?[...h.slice(-19),points]:[]);setFuture([]);setPoints(next);resetPitch();resetView();
  };
  const dirty=points!==null && JSON.stringify(points)!==JSON.stringify(savedPoints);
+ const savedMeasurements=useMemo(()=>savedPoints?{
+  area:geographicArea(savedPoints),
+  perimeter:geographicDistances(savedPoints).perimeterMetres,
+ }:null,[savedPoints]);
+
  return <details><summary>Preview georeferenced roof outline</summary>
  <p>Import one WGS84 roof boundary as a GeoJSON Polygon, single-part MultiPolygon or single-feature collection, or a downloaded geographic measurement, pitch, pack or span review JSON record. Only the horizontal boundary is imported; optional elevations are discarded. Lengths and horizontal area are recalculated; recorded pitch, pack inputs, span selections, totals and approval claims are ignored. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
  <p aria-live="polite">{points ? dirty ? 'Unsaved geographic changes — save a roof revision to retain them.' : 'Geographic outline matches the saved roof revision.' : savedPoints ? 'Preview cleared; the saved geographic outline is unchanged.' : 'No geographic outline saved.'}</p>
+ {dirty&&savedPoints&&savedMeasurements&&points&&area!==null&&distances&&<section aria-label="Compare with saved roof outline">
+  <h4>Compare with saved roof outline</h4>
+  <p>Preliminary horizontal measurements. Saving a roof revision records the working outline.</p>
+  <table><thead><tr><th scope="col">Measurement</th><th scope="col">Saved</th><th scope="col">Working</th><th scope="col">Change</th></tr></thead><tbody>
+   {[
+    {label:'Footprint (m²)',before:savedMeasurements.area,after:area,decimals:2},
+    {label:'Perimeter (m)',before:savedMeasurements.perimeter,after:distances.perimeterMetres,decimals:2},
+    {label:'Corners',before:savedPoints.length,after:points.length,decimals:0},
+   ].map(({label,before,after,decimals})=><tr key={label}><th scope="row">{label}</th><td>{before.toFixed(decimals)}</td><td>{after.toFixed(decimals)}</td><td>{(after-before).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:decimals,maximumFractionDigits:decimals})}</td></tr>)}
+  </tbody></table>
+ </section>}
  {savedPoints && (dirty || !points) && <button type="button" disabled={saving} onClick={()=>{request.current++;setImporting(false);setPoints(savedPoints);resetPitch();setHistory([]);setFuture([]);setError('');resetView();}}>Restore saved geographic outline</button>}
  <details><summary>Paste GeoJSON boundary</summary>
  <label>GeoJSON boundary text<textarea value={pasted} onChange={e=>setPasted(e.target.value)} /></label>
