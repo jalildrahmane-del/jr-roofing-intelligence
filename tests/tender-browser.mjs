@@ -609,6 +609,8 @@ try {
     await placementWarning.waitFor();
     const placementArea=geoPreview.getByText(/^Approximate footprint after placement:/);
     assert.equal(await placementArea.count(),0);
+    const placementPerimeter=geoPreview.getByText(/^Approximate perimeter after placement:/);
+    assert.equal(await placementPerimeter.count(),0);
 
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.press("Home");
@@ -620,6 +622,9 @@ try {
     const previewArea=await placementArea.locator("strong").textContent();
     const currentArea=geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").first();
     assert.notEqual(await currentArea.textContent(),previewArea);
+    const previewPerimeter=await placementPerimeter.locator("strong").textContent();
+    const currentPerimeter=geoPreview.getByText(/^Approximate perimeter:/);
+    assert.notEqual(await currentPerimeter.textContent(),`Approximate perimeter: ${previewPerimeter} m`);
 
 
 
@@ -631,6 +636,8 @@ try {
     assert.equal(await candidateEdges.count(),0);
     assert.equal(await placementArea.count(),0);
     assert.equal(await currentArea.textContent(),previewArea);
+    assert.equal(await placementPerimeter.count(),0);
+    assert.equal(await currentPerimeter.textContent(),`Approximate perimeter: ${previewPerimeter} m`);
 
     const appliedEdgeRows=geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr");
     assert.deepEqual(await appliedEdgeRows.locator("td:nth-child(2)").allTextContents().then(values=>values.slice(-2)),candidateLengths);

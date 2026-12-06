@@ -239,3 +239,5 @@ Map edit mode previews the two candidate edges meeting at the placement marker, 
 Aerial corner editing now warns before placement when the keyboard marker would make an invalid boundary, using the same checks as pointer and keyboard commits. Moving the marker to a valid point clears the warning. Browser coverage confirms duplicate-point warnings and recovery without changing the outline.
 
 A valid aerial corner placement now previews the resulting horizontal footprint and its change from the current outline. Invalid candidates show no area, and current measurements remain untouched until placement. Browser checks compare the preview with the applied footprint.
+
+A valid aerial corner placement now previews the complete horizontal perimeter and its change from the current outline. Invalid candidates show no perimeter; the preview remains separate from current measurements until the edit is applied. Browser checks compare the preview with the applied perimeter.
