@@ -136,7 +136,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  }:null,[savedPoints]);
 
  return <details><summary>Preview georeferenced roof outline</summary>
- <p>Import one WGS84 roof boundary as a GeoJSON Polygon, single-part MultiPolygon or single-feature collection, or a downloaded geographic measurement, pitch, pack or span review JSON record. Only the horizontal boundary is imported; optional elevations are discarded. Lengths and horizontal area are recalculated; recorded pitch, pack inputs, span selections, totals and approval claims are ignored. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
+ <p>Import one WGS84 roof boundary as a GeoJSON Polygon, single-part MultiPolygon or single-feature collection, or a downloaded geographic measurement, pitch, pack, span or revision comparison JSON record. A revision comparison restores only its working boundary. Only the horizontal boundary is imported; optional elevations are discarded. Lengths and horizontal area are recalculated; recorded pitch, pack inputs, span selections, totals and approval claims are ignored. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
  <p aria-live="polite">{points ? dirty ? 'Unsaved geographic changes — save a roof revision to retain them.' : 'Geographic outline matches the saved roof revision.' : savedPoints ? 'Preview cleared; the saved geographic outline is unchanged.' : 'No geographic outline saved.'}</p>
  {dirty&&savedPoints&&savedMeasurements&&points&&area!==null&&distances&&<section aria-label="Compare with saved roof outline">
   <h4>Compare with saved roof outline</h4>

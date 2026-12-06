@@ -486,5 +486,11 @@ test('revision review records validated boundaries and unrounded signed changes'
  assert.equal(review.change.footprintAreaSquareMetres,geographicArea(working)-geographicArea(saved));
  assert.equal(review.change.perimeterMetres,geographicDistances(working).perimeterMetres-geographicDistances(saved).perimeterMetres);
  assert.equal(review.change.cornerCount,0);
+ assert.deepEqual(parseGeographicImport(JSON.stringify(review)),working);
+ assert.deepEqual(parseGeographicImport(JSON.stringify({...review,saved:null,change:{approved:true}})),working);
+ for(const invalid of [{version:2},{status:'approved'},{crs:'EPSG:3857'},{working:null},{working:{geometry:{type:'Point',coordinates:[0,0]}}}]){
+  assert.throws(()=>parseGeographicImport(JSON.stringify({...review,...invalid})));
+ }
+
  assert.throws(()=>geographicRevisionReviewRecord(saved,[]));
 });

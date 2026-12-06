@@ -231,6 +231,10 @@ export const MAX_GEOGRAPHIC_IMPORT_BYTES=256000;
 export function parseGeographicImport(text:string):[number,number][] {
  if(text.length>MAX_GEOGRAPHIC_IMPORT_BYTES||new TextEncoder().encode(text).byteLength>MAX_GEOGRAPHIC_IMPORT_BYTES)throw Error('Geographic import must be at most 256 KB.');
  const input=JSON.parse(text);
+ if(input?.format==='jr-geographic-revision-review'){
+  if(input.version!==1||input.crs!=='EPSG:4326'||input.coordinateOrder!=='longitude,latitude'||input.status!=='preliminary-unverified')throw Error('Select a version 1 preliminary WGS84 revision comparison.');
+  return parseRoofGeoJson(JSON.stringify(input.working?.geometry??null));
+ }
  if(input?.format==='jr-geographic-span-review'){
   if(input.version!==1||input.crs!=='EPSG:4326'||input.coordinateOrder!=='longitude,latitude'||input.status!=='preliminary-unverified')throw Error('Select a version 1 preliminary WGS84 span review record.');
   return parseRoofGeoJson(JSON.stringify(input.boundary));
