@@ -89,6 +89,16 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const placementStart=points?.[selectedIndex];
  const placementDistance=markerCoordinate&&placementStart?geographicPointDistance(placementStart,markerCoordinate):null;
  const placementAnchor=placementDistance!==null?projectedCorners[selectedIndex]:undefined;
+ const placementEdges=points&&markerCoordinate&&placementStart?(()=>{
+  const previousIndex=mapAction==='insert'?selectedIndex:(selectedIndex+points.length-1)%points.length;
+  const nextIndex=(selectedIndex+1)%points.length;
+  return {
+   previousIndex,nextIndex,
+   incoming:geographicPointDistance(points[previousIndex],markerCoordinate),
+   outgoing:geographicPointDistance(markerCoordinate,points[nextIndex]),
+  };
+ })():null;
+
  const applyMapPosition=(x:number,y:number)=>{
  if(!movingCorner||!points||!coordinateLookup||coordinateDraftPending||importing||saving)return;
  try {
@@ -162,6 +172,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. For keyboard placement, focus the map, pan the centre marker to the target and press Enter. Hold Shift with an arrow key for smaller steps. Press Escape to cancel.</p>}
  {movingCorner&&<p aria-live="polite">{markerCoordinate?`Placement longitude, latitude: ${markerCoordinate.map(value=>value.toFixed(7)).join(', ')}`:'Placement marker is outside WGS84 bounds.'}</p>}
  {placementDistance!==null&&<p>Approximate horizontal distance from corner {selectedIndex+1} to placement marker: <strong>{placementDistance.toFixed(2)} m</strong>.</p>}
+ {placementEdges&&<p>Approximate candidate edges: corner {placementEdges.previousIndex+1} to marker <strong>{placementEdges.incoming.toFixed(2)} m</strong>; marker to corner {placementEdges.nextIndex+1} <strong>{placementEdges.outgoing.toFixed(2)} m</strong>. Boundary validation applies when you place the marker.</p>}
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
  <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>
@@ -242,7 +253,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </g>}<g aria-label="True north indicator" transform={`translate(${centre.x+125/zoom},${centre.y-120/zoom}) scale(${1/zoom})`} pointerEvents="none">
  <text y="0" textAnchor="middle" fontSize="11" fill="#172c42" stroke="white" strokeWidth="2" paintOrder="stroke">N</text>
  <path d="M0 5 L-5 15 L0 13 L5 15 Z" fill="#172c42" stroke="white" strokeWidth="1"/>
- </g>{placementAnchor&&<line aria-label="Placement distance guide" x1={placementAnchor[0]} y1={placementAnchor[1]} x2={centre.x} y2={centre.y} stroke="#172c42" strokeWidth={1.5/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{movingCorner&&<g aria-label="Keyboard placement centre" transform={`translate(${centre.x},${centre.y}) scale(${1/zoom})`} pointerEvents="none" fill="none">
+ </g>{placementAnchor&&<line aria-label="Placement distance guide" x1={placementAnchor[0]} y1={placementAnchor[1]} x2={centre.x} y2={centre.y} stroke="#172c42" strokeWidth={1.5/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{placementEdges&&<polyline aria-label="Candidate roof edges" points={`${projectedCorners[placementEdges.previousIndex].join(',')} ${centre.x},${centre.y} ${projectedCorners[placementEdges.nextIndex].join(',')}`} fill="none" stroke="#246b54" strokeWidth={2/zoom} strokeDasharray={`${4/zoom} ${3/zoom}`} pointerEvents="none"/>}{movingCorner&&<g aria-label="Keyboard placement centre" transform={`translate(${centre.x},${centre.y}) scale(${1/zoom})`} pointerEvents="none" fill="none">
  <path d="M-8 0 H8 M0 -8 V8" stroke="white" strokeWidth="4"/>
  <path d="M-8 0 H8 M0 -8 V8" stroke="#172c42" strokeWidth="2"/>
  </g>}</svg><p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{

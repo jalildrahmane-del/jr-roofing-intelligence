@@ -600,12 +600,22 @@ try {
     assert.notEqual(await placement.textContent(),originalPlacement);
     assert.notEqual(Number((await placementDistance.locator("strong").textContent()).split(" ")[0]),distanceBeforeNudge);
     assert.equal(await guide.getAttribute("x2"),"117");
+    const candidateEdges=moveMap.locator('[aria-label="Candidate roof edges"]');
+    assert.equal((await candidateEdges.getAttribute("points")).split(" ")[1],"117,150");
+    const candidateReadout=geoPreview.getByText(/^Approximate candidate edges: corner 4 to marker/);
+    const candidateLengths=(await candidateReadout.locator("strong").allTextContents()).map(value=>value.replace(" m",""));
+    assert.equal(candidateLengths.length,2);
+
 
 
     await moveMap.press("Enter");
     assert.equal(await geoPreview.locator("li").count(),5);
     assert.equal(await reticle.count(),0);
     assert.equal(await guide.count(),0);
+    assert.equal(await candidateEdges.count(),0);
+    const appliedEdgeRows=geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr");
+    assert.deepEqual(await appliedEdgeRows.locator("td:nth-child(2)").allTextContents().then(values=>values.slice(-2)),candidateLengths);
+
     await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");

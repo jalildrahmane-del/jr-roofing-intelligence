@@ -233,3 +233,5 @@ Map corner moves and insertions support keyboard placement: focus the map in edi
 Keyboard map placement displays the current longitude and latitude and offers a tenth-size nudge with Shift plus an arrow key. The same validated inverse projection is used to place the corner. Browser coverage checks the readout moves with the marker before inserting and undoing a corner.
 
 Map edit mode shows a temporary guide and approximate horizontal distance from the selected corner to the keyboard placement marker. This helps judge a move or insertion before applying it. The guide stays out of downloads and disappears on leaving edit mode; desktop/mobile browser checks exercise these viewport updates.
+
+Map edit mode previews the two candidate edges meeting at the placement marker, with their approximate horizontal lengths. Moving a corner previews its neighbouring edges; inserting previews the two segments of the split edge, including closure. The preview does not validate or commit geometry. Desktop/mobile browser checks reconcile the preview with the applied lengths.
