@@ -853,8 +853,19 @@ try {
     assert.equal(visibleMeasurement.referenceImage.sha256,imageRecord.image.sha256);
     assert.deepEqual(visibleMeasurement.referenceImage.bounds,imageRecord.bounds);
     assert.ok(!JSON.stringify(visibleMeasurement).includes("data:image"));
+    const downloadOutlineSvg=async()=>{
+      const pending=page.waitForEvent("download");
+      await geoPreview.getByRole("button",{name:"Download geographic outline SVG",exact:true}).click();
+      return readFileSync(await (await pending).path(),"utf8");
+    };
+    const sourceSvg=await downloadOutlineSvg();
+    assert.deepEqual(JSON.parse(sourceSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
+    assert.ok(sourceSvg.includes(imageRecord.image.sha256.slice(0,12)));
+    assert.ok(!sourceSvg.includes("<image"));
+
     await geoPreview.getByLabel("Show reference image",{exact:true}).uncheck();
     assert.equal((await downloadMeasurement()).referenceImage,undefined);
+    assert.ok(!(await downloadOutlineSvg()).includes("referenceImage"));
     await geoPreview.getByLabel("Show reference image",{exact:true}).check();
 
     await geoPreview.getByRole("button",{name:"Reset fields to applied image",exact:true}).click();
