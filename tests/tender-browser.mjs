@@ -607,6 +607,9 @@ try {
     await geoPreview.getByRole("button",{name:"Focus selected corner",exact:true}).click();
     const placementWarning=geoPreview.getByText(/^Cannot place at the marker:/);
     await placementWarning.waitFor();
+    const placementArea=geoPreview.getByText(/^Approximate footprint after placement:/);
+    assert.equal(await placementArea.count(),0);
+
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.press("Home");
     await moveMap.press("ArrowLeft");
@@ -614,6 +617,10 @@ try {
     assert.equal(await placementWarning.count(),0);
     const candidateLengths=(await candidateReadout.locator("strong").allTextContents()).map(value=>value.replace(" m",""));
     assert.equal(candidateLengths.length,2);
+    const previewArea=await placementArea.locator("strong").textContent();
+    const currentArea=geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").first();
+    assert.notEqual(await currentArea.textContent(),previewArea);
+
 
 
 
@@ -622,6 +629,9 @@ try {
     assert.equal(await reticle.count(),0);
     assert.equal(await guide.count(),0);
     assert.equal(await candidateEdges.count(),0);
+    assert.equal(await placementArea.count(),0);
+    assert.equal(await currentArea.textContent(),previewArea);
+
     const appliedEdgeRows=geoPreview.getByRole("region",{name:"Preliminary geographic distances"}).locator("tbody tr");
     assert.deepEqual(await appliedEdgeRows.locator("td:nth-child(2)").allTextContents().then(values=>values.slice(-2)),candidateLengths);
 

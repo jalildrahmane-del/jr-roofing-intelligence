@@ -105,8 +105,9 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   return candidate;
  };
  let placementWarning='';
+ let placementArea:number|null=null;
  if(points&&markerCoordinate&&!coordinateDraftPending&&!importing&&!saving){
-  try{validateMapPlacement(points,markerCoordinate);}catch(err){placementWarning=(err as Error).message;}
+  try{placementArea=geographicArea(validateMapPlacement(points,markerCoordinate));}catch(err){placementWarning=(err as Error).message;}
  }
 
  const applyMapPosition=(x:number,y:number)=>{
@@ -183,6 +184,8 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {placementDistance!==null&&<p>Approximate horizontal distance from corner {selectedIndex+1} to placement marker: <strong>{placementDistance.toFixed(2)} m</strong>.</p>}
  {placementEdges&&<p>Approximate candidate edges: corner {placementEdges.previousIndex+1} to marker <strong>{placementEdges.incoming.toFixed(2)} m</strong>; marker to corner {placementEdges.nextIndex+1} <strong>{placementEdges.outgoing.toFixed(2)} m</strong>. Preview only.</p>}
  {placementWarning&&<p aria-live="polite">Cannot place at the marker: {placementWarning}</p>}
+ {placementArea!==null&&area!==null&&<p>Approximate footprint after placement: <strong>{placementArea.toFixed(2)}</strong> m² ({(placementArea-area).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})} m² change). Current outline stays unchanged until placement.</p>}
+
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
  <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>
