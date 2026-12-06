@@ -99,12 +99,21 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   };
  })():null;
 
+ const validateMapPlacement=(boundary:[number,number][],coordinate:[number,number])=>{
+  const candidate=mapAction==='insert'?[...boundary.slice(0,selectedIndex+1),coordinate,...boundary.slice(selectedIndex+1)]:boundary.map((p,i)=>i===selectedIndex?coordinate:p);
+  roofGeoJsonExport(candidate);
+  return candidate;
+ };
+ let placementWarning='';
+ if(points&&markerCoordinate&&!coordinateDraftPending&&!importing&&!saving){
+  try{validateMapPlacement(points,markerCoordinate);}catch(err){placementWarning=(err as Error).message;}
+ }
+
  const applyMapPosition=(x:number,y:number)=>{
  if(!movingCorner||!points||!coordinateLookup||coordinateDraftPending||importing||saving)return;
  try {
  const coordinate=coordinateLookup(x,y);
- const candidate=mapAction==='insert'?[...points.slice(0,selectedIndex+1),coordinate,...points.slice(selectedIndex+1)]:points.map((p,i)=>i===selectedIndex?coordinate:p);
- const next=parseRoofGeoJson(roofGeoJsonExport(candidate));
+ const next=validateMapPlacement(points,coordinate);
  if(mapAction==='insert')setSelectedIndex(selectedIndex+1);
  request.current++;setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);setError('');setMovingCorner(false);fitView();setOpenEditorRequest(n=>n+1);
  }catch(err){setError((err as Error).message);}
@@ -172,7 +181,8 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {movingCorner&&<p role="status">{mapAction==='insert'?`Click or tap to insert a corner after corner ${selectedIndex+1}.`:`Click or tap the new position for corner ${selectedIndex+1}.`} The full boundary will be validated; undo restores the previous outline. For keyboard placement, focus the map, pan the centre marker to the target and press Enter. Hold Shift with an arrow key for smaller steps. Press Escape to cancel.</p>}
  {movingCorner&&<p aria-live="polite">{markerCoordinate?`Placement longitude, latitude: ${markerCoordinate.map(value=>value.toFixed(7)).join(', ')}`:'Placement marker is outside WGS84 bounds.'}</p>}
  {placementDistance!==null&&<p>Approximate horizontal distance from corner {selectedIndex+1} to placement marker: <strong>{placementDistance.toFixed(2)} m</strong>.</p>}
- {placementEdges&&<p>Approximate candidate edges: corner {placementEdges.previousIndex+1} to marker <strong>{placementEdges.incoming.toFixed(2)} m</strong>; marker to corner {placementEdges.nextIndex+1} <strong>{placementEdges.outgoing.toFixed(2)} m</strong>. Boundary validation applies when you place the marker.</p>}
+ {placementEdges&&<p>Approximate candidate edges: corner {placementEdges.previousIndex+1} to marker <strong>{placementEdges.incoming.toFixed(2)} m</strong>; marker to corner {placementEdges.nextIndex+1} <strong>{placementEdges.outgoing.toFixed(2)} m</strong>. Preview only.</p>}
+ {placementWarning&&<p aria-live="polite">Cannot place at the marker: {placementWarning}</p>}
  <button type="button" disabled={zoom>=8} onClick={()=>setZoom(z=>Math.min(8,z*2))}>Zoom in outline</button>
  <button type="button" disabled={zoom<=minZoom} onClick={()=>setZoom(z=>Math.max(minZoom,z/2))}>Zoom out outline</button>
  <button type="button" onClick={()=>pan(-1,0)}>Pan outline west</button>

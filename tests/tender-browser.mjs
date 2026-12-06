@@ -603,6 +603,15 @@ try {
     const candidateEdges=moveMap.locator('[aria-label="Candidate roof edges"]');
     assert.equal((await candidateEdges.getAttribute("points")).split(" ")[1],"117,150");
     const candidateReadout=geoPreview.getByText(/^Approximate candidate edges: corner 4 to marker/);
+    // Inserting at the selected vertex duplicates a boundary point.
+    await geoPreview.getByRole("button",{name:"Focus selected corner",exact:true}).click();
+    const placementWarning=geoPreview.getByText(/^Cannot place at the marker:/);
+    await placementWarning.waitFor();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await moveMap.press("Home");
+    await moveMap.press("ArrowLeft");
+    await moveMap.press("Shift+ArrowLeft");
+    assert.equal(await placementWarning.count(),0);
     const candidateLengths=(await candidateReadout.locator("strong").allTextContents()).map(value=>value.replace(" m",""));
     assert.equal(candidateLengths.length,2);
 

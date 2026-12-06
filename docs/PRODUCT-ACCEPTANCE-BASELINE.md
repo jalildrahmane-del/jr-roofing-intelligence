@@ -235,3 +235,5 @@ Keyboard map placement displays the current longitude and latitude and offers a 
 Map edit mode shows a temporary guide and approximate horizontal distance from the selected corner to the keyboard placement marker. This helps judge a move or insertion before applying it. The guide stays out of downloads and disappears on leaving edit mode; desktop/mobile browser checks exercise these viewport updates.
 
 Map edit mode previews the two candidate edges meeting at the placement marker, with their approximate horizontal lengths. Moving a corner previews its neighbouring edges; inserting previews the two segments of the split edge, including closure. The preview does not validate or commit geometry. Desktop/mobile browser checks reconcile the preview with the applied lengths.
+
+Aerial corner editing now warns before placement when the keyboard marker would make an invalid boundary, using the same checks as pointer and keyboard commits. Moving the marker to a valid point clears the warning. Browser coverage confirms duplicate-point warnings and recovery without changing the outline.
