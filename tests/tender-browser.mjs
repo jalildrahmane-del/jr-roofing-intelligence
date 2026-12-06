@@ -862,7 +862,7 @@ try {
     assert.deepEqual(JSON.parse(sourceSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
     assert.ok(sourceSvg.includes(imageRecord.image.sha256.slice(0,12)));
     assert.ok(!sourceSvg.includes("<image"));
-    const spanTargetSelect=geoPreview.getByLabel("Measure span to corner",{exact:true});
+    const spanTargetSelect=geoPreview.getByLabel("Measure span to corner");
     const previousSpanTarget=await spanTargetSelect.inputValue();
     const availableSpanTarget=await spanTargetSelect.locator("option").nth(1).getAttribute("value");
     await spanTargetSelect.selectOption(availableSpanTarget);
