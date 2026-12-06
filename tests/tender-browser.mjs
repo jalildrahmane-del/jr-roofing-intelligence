@@ -566,7 +566,14 @@ try {
       const [x,y]=svg.querySelector('polygon').getAttribute('points').split(' ')[2].split(',').map(Number);
       const p=svg.createSVGPoint();p.x=x-5;p.y=y+5;const client=p.matrixTransform(svg.getScreenCTM());return {x:client.x,y:client.y};
     });
+    await page.mouse.move(moveTarget.x,moveTarget.y);
+    await moveMap.locator('[aria-label="Pointer placement marker"]').waitFor();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    const hoverArea=await geoPreview.getByText(/^Approximate footprint after placement:/).locator("strong").textContent();
     await page.mouse.click(moveTarget.x,moveTarget.y);
+    assert.equal(await geoPreview.getByRole("region",{name:"Preliminary geographic footprint area"}).locator("strong").first().textContent(),hoverArea);
+    assert.equal(await moveMap.locator('[aria-label="Pointer placement marker"]').count(),0);
+
     assert.notDeepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     assert.equal(await geoPreview.locator("li").count(),4);
     assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"2");
