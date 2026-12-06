@@ -872,10 +872,10 @@ try {
       return readFileSync(await (await pending).path(),"utf8");
     };
     const spanJson=await downloadSpan("Download preliminary span review JSON");
-    const spanSvg=await downloadSpan("Download preliminary span SVG");
+    const sourceSpanSvg=await downloadSpan("Download preliminary span SVG");
     assert.deepEqual(JSON.parse(spanJson).referenceImage,visibleMeasurement.referenceImage);
-    assert.deepEqual(JSON.parse(spanSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
-    assert.ok(!spanSvg.includes("<image"));
+    assert.deepEqual(JSON.parse(sourceSpanSvg.match(/<metadata>(.*?)<\/metadata>/)[1]).referenceImage,visibleMeasurement.referenceImage);
+    assert.ok(!sourceSpanSvg.includes("<image"));
 
 
     await geoPreview.getByLabel("Show reference image",{exact:true}).uncheck();
