@@ -177,7 +177,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <p>Comparison controls only affect this preview; image bounds, source record and roof coordinates are unchanged.</p>
  </fieldset>}
  {points&&imagery&&!imageFrame&&<p role="alert">Reference image hidden: its bounds no longer contain the roof. Update the image bounds or remove it.</p>}
- {points&&<><GeoEditor removalBlocked={importing||saving} onPendingChange={setCoordinateDraftPending} edges={distances?.edges??[]} points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;setMovingCorner(false);request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
+ {points&&<><GeoEditor projectedCorners={projectedCorners} removalBlocked={importing||saving} onPendingChange={setCoordinateDraftPending} edges={distances?.edges??[]} points={points} index={Math.min(selectedIndex,points.length-1)} setIndex={setSelectedIndex} openRequest={openEditorRequest} onApply={(next,focusIndex)=>{if(JSON.stringify(next)===JSON.stringify(points))return;setMovingCorner(false);request.current++;setImporting(false);setFuture([]);setHistory(h=>[...h.slice(-19),points]);setPoints(next);if(focusIndex===undefined){resetView();}else{fitView();setSelectedIndex(focusIndex);setOpenEditorRequest(n=>n+1);}}} /><button type="button" disabled={!history.length} onClick={()=>{
  const previous=history.at(-1);if(!previous)return;request.current++;setImporting(false);setFuture(f=>[...f.slice(-19),points]);setPoints(previous);resetPitch();setHistory(h=>h.slice(0,-1));setError('');resetView();
  }}>Undo geographic edit</button><button type="button" disabled={!future.length} onClick={()=>{
  const next=future.at(-1);if(!next)return;request.current++;setImporting(false);setHistory(h=>[...h.slice(-19),points]);setPoints(next);resetPitch();setFuture(f=>f.slice(0,-1));setError('');resetView();
@@ -285,7 +285,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  </details>;
 }
 
-function GeoEditor({removalBlocked,onPendingChange,edges,points,index,setIndex,openRequest,onApply}:{removalBlocked:boolean;onPendingChange:(pending:boolean)=>void;edges:ReturnType<typeof geographicDistances>['edges'];points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
+function GeoEditor({projectedCorners,removalBlocked,onPendingChange,edges,points,index,setIndex,openRequest,onApply}:{projectedCorners:number[][];removalBlocked:boolean;onPendingChange:(pending:boolean)=>void;edges:ReturnType<typeof geographicDistances>['edges'];points:[number,number][];index:number;setIndex:(index:number)=>void;openRequest:number;onApply:(points:[number,number][],focusIndex?:number)=>void}) {
  const [longitude,setLongitude]=useState(String(points[index][0])),[latitude,setLatitude]=useState(String(points[index][1])),[error,setError]=useState('');
  const [removal,setRemoval]=useState<{boundary:typeof points;index:number;next:typeof points;area:number;perimeter:number}|null>(null);
  const candidate=removal?.boundary===points&&removal.index===index?removal:null;
@@ -340,6 +340,12 @@ function GeoEditor({removalBlocked,onPendingChange,edges,points,index,setIndex,o
  }}>Preview geographic vertex removal</button>
  {candidate&&<section aria-label="Preview vertex removal">
   <p>Remove corner {index+1}? The resulting footprint is approximately <strong>{candidate.area.toFixed(2)}</strong> m² with a perimeter of <strong>{candidate.perimeter.toFixed(2)}</strong> m. The outline is unchanged until you confirm.</p>
+  <svg role="img" aria-label={`Roof comparison before removing corner ${index+1}`} viewBox="0 0 300 300" width="240" height="240" style={{maxWidth:'100%',height:'auto'}}>
+   <polygon aria-label="Outline after removal" points={projectedCorners.filter((_,i)=>i!==index).map(point=>point.join(',')).join(' ')} fill="#dcefe7" stroke="#246b54" strokeWidth="2"/>
+   <polygon aria-label="Current roof outline" points={projectedCorners.map(point=>point.join(',')).join(' ')} fill="none" stroke="#304b6b" strokeWidth="2" strokeDasharray="5 4"/>
+   <circle aria-label="Corner to remove" cx={projectedCorners[index][0]} cy={projectedCorners[index][1]} r="5" fill="#b04410"/>
+  </svg>
+  <p>Dashed: current outline. Solid: outline after removal. The dot marks the corner to remove.</p>
   <button type="button" disabled={pending||removalBlocked} onClick={()=>{setRemoval(null);onApply(candidate.next);}}>Remove geographic vertex</button>
   <button type="button" onClick={()=>setRemoval(null)}>Cancel vertex removal</button>
  </section>}
