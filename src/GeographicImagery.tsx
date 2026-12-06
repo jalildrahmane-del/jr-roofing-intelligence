@@ -1,7 +1,7 @@
 import {parseReferenceImageRecord,imageRecordLimitations,type ImageMetadata} from './reference-image-record.ts';
 import React, {useEffect,useRef,useState,useMemo} from 'react';
 import {geographicImageFrame,type GeographicImageBounds} from './roof-geojson.ts';
-export type GeographicImage = {url:string;bounds:GeographicImageBounds};
+export type GeographicImage = {url:string;bounds:GeographicImageBounds;sha256:string};
 export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:{savedReference?:string;onSaveRecord?:(record:string|null)=>Promise<void>;points:[number,number][];onChange:(image:GeographicImage|null)=>void}) {
  const [url,setUrl]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [metadata,setMetadata]=useState<ImageMetadata|null>(null);
@@ -46,7 +46,7 @@ export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:
  <dl><dt>Saved file</dt><dd>{savedSource.image.name}</dd><dt>Saved source</dt><dd>{savedSource.sourceReference||'Not supplied'}</dd><dt>Saved capture date</dt><dd>{savedSource.imageDate||'Unknown'}</dd><dt>Image dimensions</dt><dd>{savedSource.image.width} × {savedSource.image.height} pixels</dd><dt>SHA-256 fingerprint</dt><dd style={{overflowWrap:'anywhere'}}>{savedSource.image.sha256}</dd><dt>Saved WGS84 bounds (west, south, east, north)</dt><dd>{savedSource.bounds.west}, {savedSource.bounds.south}, {savedSource.bounds.east}, {savedSource.bounds.north}</dd><dt>Rights and alignment notes</dt><dd>{savedSource.rightsAndAlignmentNotes||'Not supplied'}</dd></dl>
  <button type="button" onClick={()=>{const link=document.createElement('a'),downloadUrl=URL.createObjectURL(new Blob([savedReference],{type:'application/json'}));link.href=downloadUrl;link.download='saved-reference-image.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);}}>Download saved image source record</button>
  <button type="button" disabled={!metadata||busy||Boolean(savedBoundsError)} onClick={()=>{try{if(!metadata)return;const restored=parseReferenceImageRecord(savedReference,metadata,points);
- generation.current++;setBounds({west:String(restored.bounds.west),south:String(restored.bounds.south),east:String(restored.bounds.east),north:String(restored.bounds.north)});setSourceReference(restored.sourceReference||'');setImageDate(restored.imageDate||'');setRightsNotes(restored.rightsAndAlignmentNotes||'');onChange({url,bounds:restored.bounds});setAppliedUrl(url);setRecord(JSON.stringify(restored,null,2));setError('');
+ generation.current++;setBounds({west:String(restored.bounds.west),south:String(restored.bounds.south),east:String(restored.bounds.east),north:String(restored.bounds.north)});setSourceReference(restored.sourceReference||'');setImageDate(restored.imageDate||'');setRightsNotes(restored.rightsAndAlignmentNotes||'');onChange({url,bounds:restored.bounds,sha256:restored.image.sha256});setAppliedUrl(url);setRecord(JSON.stringify(restored,null,2));setError('');
  }catch(err){setError((err as Error).message);}}}>Restore saved image source record</button>
  {onSaveRecord&&<button type="button" disabled={saving||busy} onClick={async()=>{setSaving(true);setError('');try{await onSaveRecord(null);}catch(err){setError((err as Error).message);}finally{setSaving(false);}}}>Remove saved image source record</button>}</section>}
  {onSaveRecord&&<button type="button" disabled={!record||busy||saving||Boolean(appliedBoundsError)} onClick={async()=>{if(appliedBoundsError)return;setSaving(true);setError('');try{await onSaveRecord(record);}catch(err){setError((err as Error).message);}finally{setSaving(false);}}}>Save image source roof revision</button>}
@@ -73,7 +73,7 @@ export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:
  if(current!==generation.current)return;
  setBounds({west:String(restored.bounds.west),south:String(restored.bounds.south),east:String(restored.bounds.east),north:String(restored.bounds.north)});
  setSourceReference(restored.sourceReference||'');setImageDate(restored.imageDate||'');setRightsNotes(restored.rightsAndAlignmentNotes||'');
- onChange({url,bounds:restored.bounds});setAppliedUrl(url);setRecord(JSON.stringify(restored,null,2));
+ onChange({url,bounds:restored.bounds,sha256:restored.image.sha256});setAppliedUrl(url);setRecord(JSON.stringify(restored,null,2));
  }catch(err){if(current===generation.current)setError((err as Error).message);}finally{if(current===generation.current)setBusy(false);}
  }}/></label>
  <p>Select the original image first, then restore its exported record. A matching hash identifies the file; source details still require independent verification.</p>
@@ -87,7 +87,7 @@ export function GeographicImagery({points,onChange,savedReference,onSaveRecord}:
  const parsed={west:Number(bounds.west),south:Number(bounds.south),east:Number(bounds.east),north:Number(bounds.north)};
  if(!metadata)throw Error('Select an image first.');
  const validated=parseReferenceImageRecord(JSON.stringify({format:'jr-reference-image',version:1,status:'preliminary-unverified',crs:'EPSG:4326',orientation:'north-up',image:metadata,bounds:parsed,sourceReference:sourceReference.trim()||null,imageDate:imageDate||null,rightsAndAlignmentNotes:rightsNotes.trim()||null,limitations:imageRecordLimitations}),metadata,points);
- onChange({url,bounds:validated.bounds});setAppliedUrl(url);setRecord(JSON.stringify(validated,null,2));setError('');
+ onChange({url,bounds:validated.bounds,sha256:validated.image.sha256});setAppliedUrl(url);setRecord(JSON.stringify(validated,null,2));setError('');
  }catch(err){setError((err as Error).message);}}}>Apply reference image bounds</button>
  <button type="button" onClick={()=>{generation.current++;setBusy(false);setUrl('');setMetadata(null);setRecord('');setAppliedUrl('');setError('');onChange(null);}}>Remove reference image</button>
  <button type="button" disabled={!record||busy} onClick={()=>{

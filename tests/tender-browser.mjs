@@ -844,6 +844,19 @@ try {
     assert.equal(imageRecord.sourceReference,"Synthetic test source");
     assert.equal(imageRecord.imageDate,"2026-01-15");
     assert.ok(!imageRecordText.includes("data:image"));
+    const downloadMeasurement=async()=>{
+      const pending=page.waitForEvent("download");
+      await geoPreview.getByRole("button",{name:"Download geographic measurement record",exact:true}).click();
+      return JSON.parse(readFileSync(await (await pending).path(),"utf8"));
+    };
+    const visibleMeasurement=await downloadMeasurement();
+    assert.equal(visibleMeasurement.referenceImage.sha256,imageRecord.image.sha256);
+    assert.deepEqual(visibleMeasurement.referenceImage.bounds,imageRecord.bounds);
+    assert.ok(!JSON.stringify(visibleMeasurement).includes("data:image"));
+    await geoPreview.getByLabel("Show reference image",{exact:true}).uncheck();
+    assert.equal((await downloadMeasurement()).referenceImage,undefined);
+    await geoPreview.getByLabel("Show reference image",{exact:true}).check();
+
     await geoPreview.getByRole("button",{name:"Reset fields to applied image",exact:true}).click();
     assert.equal(await geoPreview.getByLabel("Image west bound",{exact:true}).inputValue(),"-0.401");
     assert.equal(await geoPreview.getByLabel("Image source reference",{exact:true}).inputValue(),"Synthetic test source");
