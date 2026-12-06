@@ -140,11 +140,24 @@ export function geographicMeasurementRecord(points: [number,number][],image?:Mea
  */
 export function geographicProjectedOutline(points: [number,number][]): string {
  const valid=parseRoofGeoJson(roofGeoJsonExport(points));
- const latitudes=valid.map(p=>p[1]);
+ return projectOutlinePoints(valid);
+}
+
+function projectOutlinePoints(points:[number,number][]):string {
+ const latitudes=points.map(p=>p[1]);
  const minLatitude=Math.min(...latitudes),maxLatitude=Math.max(...latitudes);
  const longitudeScale=Math.cos((minLatitude+maxLatitude)/2*Math.PI/180);
- const originLongitude=valid[0][0];
- return geographicOutline(valid.map(([longitude,latitude])=>[(longitude-originLongitude)*longitudeScale,latitude-minLatitude]));
+ const originLongitude=points[0][0];
+ return geographicOutline(points.map(([longitude,latitude])=>[(longitude-originLongitude)*longitudeScale,latitude-minLatitude]));
+}
+
+/** Compare two validated outlines using one local projection and scale. */
+export function geographicOutlineComparison(saved:[number,number][],working:[number,number][]){
+ const first=parseRoofGeoJson(roofGeoJsonExport(saved)),second=parseRoofGeoJson(roofGeoJsonExport(working));
+ const combined=[...first,...second],xs=combined.map(p=>p[0]),ys=combined.map(p=>p[1]);
+ if(Math.max(...xs)-Math.min(...xs)>1||Math.max(...ys)-Math.min(...ys)>1)return null;
+ const coordinates=projectOutlinePoints(combined).split(' ');
+ return {saved:coordinates.slice(0,first.length).join(' '),working:coordinates.slice(first.length).join(' ')};
 }
 
 export type GeographicImageBounds={west:number;south:number;east:number;north:number};

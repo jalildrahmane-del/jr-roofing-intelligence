@@ -2,7 +2,7 @@ import {roofWholePackCount} from './roof-pack-coverage.ts';
 import {parseRoofPackPricePence} from './roof-pack-price.ts';
 import {GeographicImagery,type GeographicImage} from './GeographicImagery.tsx';
 import React, {useState, useRef, useMemo, useLayoutEffect} from 'react';
-import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicFootprintExtents, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateLookup, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
+import {geographicSpanReviewRecord, geographicPointBearing, geographicPointDistance, geographicFootprintExtents, geographicWasteAdjustedArea, geographicPitchPreviewRecord, geographicAssumedPitchArea, type GeographicPitchUnit, geographicCoordinateLookup, geographicOutlineSvg, MAX_GEOGRAPHIC_IMPORT_BYTES, geographicBearings, geographicImageFrame, parseRoofGeoJson, parseGeographicImport, geographicProjectedOutline, geographicOutlineComparison, roofGeoJsonExport, roofGeographicCsv, geographicDistances, geographicDistanceRecord, geographicArea, geographicMeasurementRecord, geographicMeasurementCsv, insertGeographicMidpoint} from './roof-geojson.ts';
 const formatBearing=(degrees:number)=>((Math.round(degrees*10)%3600)/10).toFixed(1);
 export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{savedReference?:string;onSaveReference?:(record:string|null,outline:string)=>Promise<void>;saved?:unknown;onSave?:(outline:string|null)=>Promise<void>}) {
  const [mapAction,setMapAction]=useState<'move'|'insert'>('move');
@@ -129,6 +129,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
   setHistory(h=>points?[...h.slice(-19),points]:[]);setFuture([]);setPoints(next);resetPitch();resetView();
  };
  const dirty=points!==null && JSON.stringify(points)!==JSON.stringify(savedPoints);
+ const comparison=useMemo(()=>dirty&&savedPoints&&points?geographicOutlineComparison(savedPoints,points):null,[dirty,savedPoints,points]);
  const savedMeasurements=useMemo(()=>savedPoints?{
   area:geographicArea(savedPoints),
   perimeter:geographicDistances(savedPoints).perimeterMetres,
@@ -139,6 +140,11 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  <p aria-live="polite">{points ? dirty ? 'Unsaved geographic changes — save a roof revision to retain them.' : 'Geographic outline matches the saved roof revision.' : savedPoints ? 'Preview cleared; the saved geographic outline is unchanged.' : 'No geographic outline saved.'}</p>
  {dirty&&savedPoints&&savedMeasurements&&points&&area!==null&&distances&&<section aria-label="Compare with saved roof outline">
   <h4>Compare with saved roof outline</h4>
+  {comparison?<><svg role="img" aria-label="Saved and working roof outlines at the same scale" viewBox="0 0 300 300" width="240" height="240" style={{maxWidth:'100%',height:'auto'}}>
+   <polygon aria-label="Working outline" points={comparison.working} fill="#dcefe7" stroke="#246b54" strokeWidth="2"/>
+   <polygon aria-label="Saved outline" points={comparison.saved} fill="none" stroke="#304b6b" strokeWidth="2" strokeDasharray="5 4"/>
+  </svg><p>Dashed: saved outline. Solid: working outline.</p></>:<p>The outlines are too far apart to compare in one local map view.</p>}
+
   <p>Preliminary horizontal measurements. Saving a roof revision records the working outline.</p>
   <table><thead><tr><th scope="col">Measurement</th><th scope="col">Saved</th><th scope="col">Working</th><th scope="col">Change</th></tr></thead><tbody>
    {[

@@ -1192,6 +1192,12 @@ try {
     assert.equal(await savedComparison.count(),0);
     await geoInput.setInputFiles({name:"working-outline.geojson",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(exportedGeo))});
     await savedComparison.waitFor();
+    const revisionDrawing=savedComparison.getByRole("img",{name:"Saved and working roof outlines at the same scale"});
+    const savedDrawing=(await revisionDrawing.locator('[aria-label="Saved outline"]').getAttribute("points")).split(" ");
+    const workingDrawing=(await revisionDrawing.locator('[aria-label="Working outline"]').getAttribute("points")).split(" ");
+    assert.notEqual(savedDrawing[0],workingDrawing[0]);
+    assert.deepEqual(savedDrawing.slice(1),workingDrawing.slice(1));
+
     const footprintComparison=await savedComparison.getByRole("row",{name:/Footprint/}).locator("td").allTextContents();
     assert.equal(footprintComparison[0],(expectedFootprint/1.1).toFixed(2));
     assert.equal(footprintComparison[1],expectedFootprint.toFixed(2));
