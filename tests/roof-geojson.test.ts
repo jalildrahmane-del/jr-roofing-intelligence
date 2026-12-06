@@ -390,3 +390,18 @@ test('outline SVG adds north-aligned bounds only when requested',async()=>{
  assert.match(annotated,/<rect aria-label="North-aligned footprint bounds"/);
  assert.match(annotated,/Approximate bounds: 111.20 m E–W × 222.39 m N–S/);
 });
+
+test('measurement review can identify the displayed local image without importing its claims',()=>{
+ const points=parseRoofGeoJson(JSON.stringify(polygon));
+ const image={sha256:'a'.repeat(64),bounds:{west:-0.5,south:51.7,east:-0.3,north:51.9},url:'data:image/private'};
+ const raw=geographicMeasurementRecord(points,image);
+ const {referenceImage}=JSON.parse(raw);
+ assert.equal(referenceImage.sha256,image.sha256);
+ assert.deepEqual(referenceImage.bounds,image.bounds);
+ assert.equal(referenceImage.status,'preliminary-unverified');
+ assert.ok(!raw.includes(image.url));
+ assert.throws(()=>geographicMeasurementRecord(points,{...image,sha256:'bad'}),/fingerprint/);
+ assert.throws(()=>geographicMeasurementRecord(points,{...image,bounds:{...image.bounds,east:-0.41}}),/contain/);
+ referenceImage.bounds=null;
+ assert.deepEqual(parseGeographicImport(JSON.stringify({...JSON.parse(raw),referenceImage})),points);
+});

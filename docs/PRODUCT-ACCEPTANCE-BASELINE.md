@@ -213,3 +213,5 @@ The geographic map can be focused directly for keyboard navigation: arrow keys p
 Drag the geographic map to pan a local reference image or outline without changing geometry. Pointer capture keeps the gesture active across the map boundary; corner selection and active edit/span modes retain their existing behavior. Browser coverage checks viewport movement and unchanged geometry.
 
 Touch scrolling over the geographic map is available by default. The optional touch drag control enables finger panning and gives scrolling back to the page during corner editing or span selection. Mouse drag and keyboard navigation remain available; browser checks exercise the gesture policy and edit-mode transition.
+
+Geographic measurement JSON links a displayed local raster to its separate source record through the SHA-256 fingerprint and applied WGS84 bounds. Hidden imagery is excluded, and no pixels or source notes are embedded. Version 1 reopening still imports validated boundary only. Unit and browser checks cover traceability and omission.

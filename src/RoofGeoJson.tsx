@@ -116,9 +116,10 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-distances.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download geographic distance record</button>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
- const url=URL.createObjectURL(new Blob([geographicMeasurementRecord(points)],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([geographicMeasurementRecord(points,imageVisible&&imageFrame&&imagery?imagery:undefined)],{type:'application/json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-measurements.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }}>Download geographic measurement record</button>}
+ {points&&imageVisible&&imageFrame&&<p>The measurement JSON includes the displayed image fingerprint and bounds. It does not include image pixels.</p>}
  {points&&<button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([geographicMeasurementCsv(points)],{type:'text/csv;charset=utf-8'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-geographic-measurements.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
