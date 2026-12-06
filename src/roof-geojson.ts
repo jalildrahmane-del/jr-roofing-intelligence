@@ -3,8 +3,15 @@ import { measureRoofPlan } from "./roof-plan-geometry.ts";
 export function parseRoofGeoJson(text: string): [number, number][] {
   if (text.length > 100000 || new TextEncoder().encode(text).byteLength > 100000) throw Error('GeoJSON must be at most 100 KB.');
   const input = JSON.parse(text);
-  const geometry = input?.type === 'Feature' ? input.geometry : input;
-  if (input?.crs || geometry?.crs || geometry?.type !== 'Polygon' || !Array.isArray(geometry.coordinates) || geometry.coordinates.length !== 1) {
+  let source=input;
+  if(input?.type==='FeatureCollection'){
+    if(!Array.isArray(input.features)||input.features.length!==1||input.features[0]?.type!=='Feature'){
+      throw Error('A GeoJSON FeatureCollection must contain exactly one roof feature.');
+    }
+    source=input.features[0];
+  }
+  const geometry = source?.type === 'Feature' ? source.geometry : source;
+  if (input?.crs || source?.crs || geometry?.crs || geometry?.type !== 'Polygon' || !Array.isArray(geometry.coordinates) || geometry.coordinates.length !== 1) {
     throw Error('Select one WGS84 Polygon without holes or a custom CRS.');
   }
   const ring = geometry.coordinates[0];

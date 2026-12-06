@@ -87,7 +87,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  };
  const dirty=points!==null && JSON.stringify(points)!==JSON.stringify(savedPoints);
  return <details><summary>Preview georeferenced roof outline</summary>
- <p>Import one WGS84 GeoJSON polygon or a downloaded geographic measurement, pitch preview or span review JSON record. Only the boundary is imported. Lengths and horizontal area are recalculated; recorded pitch, span selections, totals and approval claims are ignored. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
+ <p>Import one WGS84 GeoJSON polygon, a GeoJSON collection containing one roof polygon, or a downloaded geographic measurement, pitch, pack or span review JSON record. Only the boundary is imported. Lengths and horizontal area are recalculated; recorded pitch, pack inputs, span selections, totals and approval claims are ignored. Preliminary outline: save a roof revision to retain it. No imagery service or approved measurement.</p>
  <p aria-live="polite">{points ? dirty ? 'Unsaved geographic changes — save a roof revision to retain them.' : 'Geographic outline matches the saved roof revision.' : savedPoints ? 'Preview cleared; the saved geographic outline is unchanged.' : 'No geographic outline saved.'}</p>
  {savedPoints && (dirty || !points) && <button type="button" disabled={saving} onClick={()=>{request.current++;setImporting(false);setPoints(savedPoints);resetPitch();setHistory([]);setFuture([]);setError('');resetView();}}>Restore saved geographic outline</button>}
  <details><summary>Paste GeoJSON boundary</summary>

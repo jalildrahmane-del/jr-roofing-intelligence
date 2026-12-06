@@ -646,7 +646,8 @@ try {
     await sketch.getByText("Preview georeferenced roof outline",{exact:true}).click();
     assert.equal(await geoPreview.locator("li").count(),5);
     assert.equal(await geoPreview.locator("li").nth(1).textContent(),"-0.3995, 51.7999");
-    await geoInput.setInputFiles({name:"roof.geojson",mimeType:"application/json",buffer:Buffer.from(validGeo)});
+    const roofCollection={type:"FeatureCollection",features:[{type:"Feature",geometry:JSON.parse(validGeo),properties:{area:999999,approved:true}}]};
+    await geoInput.setInputFiles({name:"roof-collection.geojson",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(roofCollection))});
     await geoPreview.getByText("3 geographic boundary points loaded. Longitude, latitude in degrees; not metres.",{exact:true}).waitFor();
     assert.equal(await geoPreview.locator("li").count(),3);
     const diagram=geoPreview.getByRole("group",{name:"Imported roof outline in longitude and latitude"});
