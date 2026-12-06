@@ -229,3 +229,5 @@ GIS MultiPolygon files with exactly one polygon and no holes can now be imported
 GeoJSON roof outlines can include a finite elevation at every vertex. Import validates closure across all ordinates, discards the elevation, and validates the resulting horizontal polygon. Mixed dimensions and coincident horizontal vertices remain invalid. Unit and desktop/mobile upload checks cover horizontal compatibility.
 
 Map corner moves and insertions support keyboard placement: focus the map in edit mode, pan the centre marker and press Enter. Placement uses the same boundary validation and undo history as pointer editing. Desktop/mobile Chromium checks insert a corner using the keyboard and undo it.
+
+Keyboard map placement displays the current longitude and latitude and offers a tenth-size nudge with Shift plus an arrow key. The same validated inverse projection is used to place the corner. Browser coverage checks the readout moves with the marker before inserting and undoing a corner.

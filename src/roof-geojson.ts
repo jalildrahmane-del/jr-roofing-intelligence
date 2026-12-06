@@ -256,16 +256,23 @@ ${spanSummary}
 
 /** Convert a point in the 300-unit outline projection back to WGS84 coordinates. */
 export function geographicCoordinateAt(points:[number,number][],x:number,y:number):[number,number] {
+ return geographicCoordinateLookup(points)(x,y);
+}
+
+/** Validate the boundary once for repeated viewport lookups. */
+export function geographicCoordinateLookup(points:[number,number][]) {
  const valid=parseRoofGeoJson(roofGeoJsonExport(points));
- if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('Select a finite map position.');
  const xs=valid.map(p=>p[0]),ys=valid.map(p=>p[1]);
  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
  const correction=Math.cos((minY+maxY)/2*Math.PI/180);
  const width=(maxX-minX)*correction,height=maxY-minY,scale=260/Math.max(width,height);
- const longitude=minX+(x-(300-width*scale)/2)/scale/correction;
- const latitude=maxY-(y-(300-height*scale)/2)/scale;
- if(!Number.isFinite(longitude)||!Number.isFinite(latitude)||Math.abs(longitude)>180||Math.abs(latitude)>90)throw Error('Map position is outside WGS84 bounds.');
- return [longitude,latitude];
+ return (x:number,y:number):[number,number]=>{
+  if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('Select a finite map position.');
+  const longitude=minX+(x-(300-width*scale)/2)/scale/correction;
+  const latitude=maxY-(y-(300-height*scale)/2)/scale;
+  if(!Number.isFinite(longitude)||!Number.isFinite(latitude)||Math.abs(longitude)>180||Math.abs(latitude)>90)throw Error('Map position is outside WGS84 bounds.');
+  return [longitude,latitude];
+ };
 }
 
 /** Gross surface area assuming this entire footprint has one user-supplied pitch. */

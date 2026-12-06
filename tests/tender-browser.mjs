@@ -587,6 +587,12 @@ try {
     assert.equal(await reticle.count(),1);
     await moveMap.press("ArrowLeft");
     assert.equal(await reticle.getAttribute("transform"),"translate(120,150) scale(1)");
+    const placement=geoPreview.getByText(/^Placement longitude, latitude:/);
+    const originalPlacement=await placement.textContent();
+    await moveMap.press("Shift+ArrowLeft");
+    assert.equal(await reticle.getAttribute("transform"),"translate(117,150) scale(1)");
+    assert.notEqual(await placement.textContent(),originalPlacement);
+
     await moveMap.press("Enter");
     assert.equal(await geoPreview.locator("li").count(),5);
     assert.equal(await reticle.count(),0);
