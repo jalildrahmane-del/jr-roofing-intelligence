@@ -259,3 +259,5 @@ Local roof revision comparisons can be downloaded as a standalone SVG at the sam
 Roof drawing and aerial tools load only when an editable roof is selected. The existing workflows stay usable while the editor loads, and a failed load is confined to the drawing panel. Browser coverage verifies the drawing bundle is absent before roof selection and is loaded when needed.
 
 In aerial map edit mode, mouse movement previews the candidate edges and horizontal measurements at the pointer. Leaving the map or resuming keyboard navigation returns the preview to the keyboard marker. The boundary updates only on valid placement. Desktop/mobile-width Chromium checks compare a pointer preview with the committed footprint.
+
+A touch tap during aerial outline editing now previews a move or insertion, with an explicit confirmation for a valid target. Scrolling stays available. Chromium touch input checks that tapping does not change the roof and that confirming applies an undoable insertion.

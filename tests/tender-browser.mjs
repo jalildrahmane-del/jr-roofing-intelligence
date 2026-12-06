@@ -668,7 +668,18 @@ try {
       const vertices=svg.querySelector('polygon').getAttribute('points').split(' ').map(v=>v.split(',').map(Number));
       const p=svg.createSVGPoint();p.x=(vertices[3][0]+vertices[0][0])/2-5;p.y=(vertices[3][1]+vertices[0][1])/2;const client=p.matrixTransform(svg.getScreenCTM());return {x:client.x,y:client.y};
     });
-    await page.mouse.click(insertTarget.x,insertTarget.y);
+    const touchSession=await context.newCDPSession(page);
+    try{
+      await touchSession.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[insertTarget]});
+      await touchSession.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      const confirmTouch=geoPreview.getByRole("button",{name:"Confirm touch placement",exact:true});
+      await confirmTouch.waitFor();
+      assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+      assert.equal(await moveMap.locator('[aria-label="Touch placement marker"]').count(),1);
+      await confirmTouch.click();
+      assert.equal(await confirmTouch.count(),0);
+    }finally{await touchSession.detach();}
+
     assert.equal(await geoPreview.locator("li").count(),5);
     assert.deepEqual((await geoPreview.locator("li").allTextContents()).slice(0,4),moveOriginal);
     assert.equal(await geoPreview.getByLabel("Geographic vertex",{exact:true}).inputValue(),"4");
