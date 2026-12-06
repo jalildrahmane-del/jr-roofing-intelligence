@@ -583,6 +583,17 @@ try {
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");
     await geoPreview.getByRole("button",{name:"Insert corner on map after selected",exact:true}).click();
+    const reticle=moveMap.locator('[aria-label="Keyboard placement centre"]');
+    assert.equal(await reticle.count(),1);
+    await moveMap.press("ArrowLeft");
+    assert.equal(await reticle.getAttribute("transform"),"translate(120,150) scale(1)");
+    await moveMap.press("Enter");
+    assert.equal(await geoPreview.locator("li").count(),5);
+    assert.equal(await reticle.count(),0);
+    await geoPreview.getByRole("button",{name:"Undo geographic edit",exact:true}).click();
+    assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+    await moveMap.getByRole("button",{name:"Select geographic vertex 4",exact:true}).dispatchEvent("click");
+    await geoPreview.getByRole("button",{name:"Insert corner on map after selected",exact:true}).click();
     await moveMap.dispatchEvent('click',{clientX:1e12,clientY:1e12});
     await geoPreview.getByRole("alert").waitFor();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
