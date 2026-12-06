@@ -476,7 +476,7 @@ test('roof comparison preserves shared vertices and local scale',async()=>{
 });
 
 test('revision review records validated boundaries and unrounded signed changes',async()=>{
- const {geographicRevisionReviewRecord}=await import('../src/roof-geojson.ts');
+ const {geographicRevisionReviewRecord,geographicRevisionReviewSvg}=await import('../src/roof-geojson.ts');
  const saved:[number,number][]=[[0,52],[0.001,52],[0,52.001]];
  const working:[number,number][]=[[-0.001,52],saved[1],saved[2]];
  const review=geographicRevisionReviewRecord(saved,working);
@@ -493,4 +493,10 @@ test('revision review records validated boundaries and unrounded signed changes'
  }
 
  assert.throws(()=>geographicRevisionReviewRecord(saved,[]));
+ const svg=geographicRevisionReviewSvg(saved,working);
+ assert.deepEqual(JSON.parse(svg.match(/<metadata>(.*?)<\/metadata>/)![1]),review);
+ assert.match(svg,/Footprint change:/);
+ assert.ok(!svg.includes('<image'));
+ assert.throws(()=>geographicRevisionReviewSvg(saved,working.map(([x,y])=>[x+2,y])),/too far apart/);
+
 });

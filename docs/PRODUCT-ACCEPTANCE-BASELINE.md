@@ -253,3 +253,5 @@ The saved-versus-working roof comparison now includes a same-scale overlay. Unch
 The aerial revision comparison can be downloaded as preliminary JSON with both validated WGS84 boundaries and unrounded footprint, perimeter and corner-count differences. It is a review snapshot; it does not save or approve the edit. Unit and browser checks cover closure, numeric changes and actual downloads.
 
 Revision comparison JSON can be reopened as a working outline. Only the validated working geometry is imported; the saved project boundary and calculated differences are sourced from the current project, ignoring claims in the file. Unit and desktop/mobile browser checks cover file reopening and invalid inputs.
+
+Local roof revision comparisons can be downloaded as a standalone SVG at the same scale as the on-screen overlay. The diagram labels footprint and perimeter changes and embeds the matching preliminary JSON metadata without image pixels. The SVG is unavailable if the outlines do not fit a common local extent.

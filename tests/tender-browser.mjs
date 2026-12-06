@@ -1210,6 +1210,16 @@ try {
     assert.equal(revisionComparisonDownload.suggestedFilename(),"preliminary-roof-revision-comparison.json");
     const revisionReview=JSON.parse(readFileSync(await revisionComparisonDownload.path(),"utf8"));
     assert.equal(revisionReview.status,"preliminary-unverified");
+    const [revisionDrawingDownload]=await Promise.all([
+      page.waitForEvent("download"),
+      savedComparison.getByRole("button",{name:"Download roof revision comparison SVG",exact:true}).click(),
+    ]);
+    assert.equal(revisionDrawingDownload.suggestedFilename(),"preliminary-roof-revision-comparison.svg");
+    const revisionSvg=readFileSync(await revisionDrawingDownload.path(),"utf8");
+    assert.deepEqual(JSON.parse(revisionSvg.match(/<metadata>(.*?)<\/metadata>/)[1]),revisionReview);
+    assert.ok(revisionSvg.includes(`points="${workingDrawing.join(" ")}"`));
+    assert.ok(!revisionSvg.includes("<image"));
+
     assert.deepEqual(revisionReview.saved.geometry,JSON.parse(validGeo));
     assert.deepEqual(revisionReview.working.geometry,exportedGeo.geometry);
     assert.equal(revisionReview.working.footprintAreaSquareMetres.toFixed(2),footprintComparison[1]);

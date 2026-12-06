@@ -183,6 +183,26 @@ export function geographicRevisionReviewRecord(saved:[number,number][],working:[
  };
 }
 
+/** Share the same-scale revision comparison without embedding reference imagery. */
+export function geographicRevisionReviewSvg(saved:[number,number][],working:[number,number][]){
+ const drawing=geographicOutlineComparison(saved,working);
+ if(!drawing)throw Error('The outlines are too far apart to compare in one local map view.');
+ const review=geographicRevisionReviewRecord(saved,working);
+ const change=(value:number)=>`${value>0?'+':''}${value.toFixed(2)}`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="740" viewBox="0 0 300 370" role="img" aria-labelledby="title">
+<title id="title">Preliminary roof revision comparison</title>
+<metadata>${JSON.stringify(review)}</metadata>
+<rect width="300" height="370" fill="white"/>
+<polygon aria-label="Working outline" points="${drawing.working}" fill="#dcefe7" stroke="#246b54" stroke-width="2"/>
+<polygon aria-label="Saved outline" points="${drawing.saved}" fill="none" stroke="#304b6b" stroke-width="2" stroke-dasharray="5 4"/>
+<g font-family="sans-serif" fill="#172c42">
+<text x="10" y="308" font-size="10">Dashed: saved outline. Solid: working outline.</text>
+<text x="10" y="326" font-size="9">Footprint change: ${change(review.change.footprintAreaSquareMetres)} m²</text>
+<text x="10" y="342" font-size="9">Perimeter change: ${change(review.change.perimeterMetres)} m</text>
+<text x="10" y="358" font-size="8">Preliminary horizontal comparison. Not approved for construction.</text>
+</g></svg>`;
+}
+
 export type GeographicImageBounds={west:number;south:number;east:number;north:number};
 /** Align an already north-up WGS84 rectangular raster to the local outline viewport. */
 export function geographicImageFrame(points:[number,number][],bounds:GeographicImageBounds) {
