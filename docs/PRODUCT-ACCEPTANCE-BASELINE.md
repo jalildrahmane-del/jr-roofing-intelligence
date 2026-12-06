@@ -225,3 +225,5 @@ Pitch preview JSON and the pitch snapshot in pack review now identify the displa
 The geographic roof importer accepts a GIS GeoJSON FeatureCollection containing exactly one polygon feature. Empty or multi-feature collections and custom coordinate systems are rejected. Existing geometry limits and boundary-only import apply. Unit and desktop/mobile file-upload checks cover the new input format.
 
 GIS MultiPolygon files with exactly one polygon and no holes can now be imported as a single geographic roof outline. Multipart shapes remain rejected; export stays a canonical Polygon. Unit and desktop/mobile file-upload checks exercise this compatibility path.
+
+GeoJSON roof outlines can include a finite elevation at every vertex. Import validates closure across all ordinates, discards the elevation, and validates the resulting horizontal polygon. Mixed dimensions and coincident horizontal vertices remain invalid. Unit and desktop/mobile upload checks cover horizontal compatibility.

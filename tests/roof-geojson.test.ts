@@ -34,6 +34,18 @@ test('normalises single-part GIS MultiPolygons without choosing among parts or h
   assert.throws(()=>parseGeographicImport(JSON.stringify({...multi,coordinates})));
  }
 });
+test('imports uniformly 3D WGS84 rings as horizontal outlines',()=>{
+ const ring=polygon.coordinates[0].map(([lon,lat],index)=>[lon,lat,index===3?20:20+index]);
+ const input={...polygon,coordinates:[ring]};
+ const points=parseGeographicImport(JSON.stringify(input));
+ assert.deepEqual(points,polygon.coordinates[0].slice(0,-1));
+ assert.deepEqual(JSON.parse(roofGeoJsonExport(points)).geometry,polygon);
+ for(const replacement of [[-0.4,51.8,21],[-0.4,51.8],[-0.4,51.8,null],[-0.4,51.8,20,1]]){
+  assert.throws(()=>parseGeographicImport(JSON.stringify({...input,coordinates:[[...ring.slice(0,-1),replacement]]})));
+ }
+ const verticalDuplicate=[ring[0],[-0.4,51.8,30],...ring.slice(1)];
+ assert.throws(()=>parseGeographicImport(JSON.stringify({...input,coordinates:[verticalDuplicate]})),/distinct/);
+});
 test('rejects unclosed, invalid, oversized and unsupported geographic outlines',()=>{
  for(const p of [{type:'Point',coordinates:[0,0]},{...polygon,crs:{}},{...polygon,coordinates:[polygon.coordinates[0],polygon.coordinates[0]]},{...polygon,coordinates:[[[0,91],[1,0],[0,0],[0,91]]]}, {...polygon,coordinates:[polygon.coordinates[0].slice(0,-1)]}])assert.throws(()=>parseRoofGeoJson(JSON.stringify(p)));
  assert.throws(()=>parseRoofGeoJson(' '.repeat(100001)));
