@@ -85,7 +85,8 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  const [pointerPlacement,setPointerPlacement]=useState<{x:number;y:number}|null>(null);
  const [touchPlacement,setTouchPlacement]=useState<{x:number;y:number}|null>(null);
  const placementPointerType=useRef('');
- useLayoutEffect(()=>{setPointerPlacement(null);setTouchPlacement(null);placementPointerType.current='';},[movingCorner,points,centre,zoom]);
+ useLayoutEffect(()=>{setPointerPlacement(null);placementPointerType.current='';},[movingCorner,points,centre,zoom]);
+ useLayoutEffect(()=>setTouchPlacement(null),[movingCorner,points,selectedIndex,mapAction]);
  const placementPosition=pointerPlacement??touchPlacement??centre;
  let markerCoordinate;
  if(movingCorner&&coordinateLookup){
@@ -324,7 +325,7 @@ export function RoofGeoJson({saved,onSave,savedReference,onSaveReference}:{saved
  {placementArea!==null&&area!==null&&<p>Approximate footprint after placement: <strong>{placementArea.toFixed(2)}</strong> m² ({(placementArea-area).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})} m² change). Current outline stays unchanged until placement.</p>}
 
  {placementPerimeter!==null&&distances&&<p>Approximate perimeter after placement: <strong>{placementPerimeter.toFixed(2)}</strong> m ({(placementPerimeter-distances.perimeterMetres).toLocaleString('en-GB',{signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})} m change).</p>}
- {movingCorner&&touchPlacement&&!pointerPlacement&&<div role="group" aria-label="Touch placement review"><button type="button" disabled={!markerCoordinate||Boolean(placementWarning)||coordinateDraftPending||importing||saving} onClick={()=>applyMapPosition(touchPlacement.x,touchPlacement.y)}>Confirm touch placement</button><button type="button" onClick={()=>setTouchPlacement(null)}>Discard touch preview</button></div>}
+ {movingCorner&&touchPlacement&&!pointerPlacement&&<div role="group" aria-label="Touch placement review"><button type="button" disabled={!markerCoordinate||Boolean(placementWarning)||coordinateDraftPending||importing||saving} onClick={()=>applyMapPosition(touchPlacement.x,touchPlacement.y)}>Confirm touch placement</button><button type="button" onClick={()=>{setCentre(touchPlacement);setZoom(z=>Math.max(4,z));}}>Zoom to touch preview</button><button type="button" onClick={()=>setTouchPlacement(null)}>Discard touch preview</button></div>}
  <p>Select a numbered corner to edit its coordinates. Keyboard: focus a corner and press Enter or Space.</p><p>North is up. Local spherical equirectangular preview, corrected for longitude scale at the boundary’s mid-latitude. Approximate shape only; not a verified aerial survey. Do not measure from this preview.</p><p role="status">{points.length} geographic boundary points loaded. Longitude, latitude in degrees; not metres.</p><ol>{points.map((p,i)=><li key={i}>{p[0]}, {p[1]}</li>)}</ol><button type="button" disabled={importing} onClick={()=>{
  const url=URL.createObjectURL(new Blob([roofGeoJsonExport(points)],{type:'application/geo+json'}));
  const link=document.createElement('a');link.href=url;link.download='preliminary-roof-outline.geojson';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);

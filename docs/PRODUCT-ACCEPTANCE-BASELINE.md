@@ -263,3 +263,5 @@ In aerial map edit mode, mouse movement previews the candidate edges and horizon
 A touch tap during aerial outline editing now previews a move or insertion, with an explicit confirmation for a valid target. Scrolling stays available. Chromium touch input checks that tapping does not change the roof and that confirming applies an undoable insertion.
 
 Touch placement measurements and actions are below the aerial map, so staging a point does not shift the map under the user’s finger. Discarding a staged point keeps the edit mode open and leaves the outline intact. Browser coverage checks map position, discard, retap and confirmation.
+
+A staged touch corner can be inspected at higher zoom without changing its position or applying the edit. View controls preserve the candidate; changing the geometry, selected corner, or edit mode clears it. Browser coverage checks zoom, discard and confirmation.

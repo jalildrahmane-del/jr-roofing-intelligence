@@ -683,10 +683,19 @@ try {
       assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
       assert.equal(await moveMap.locator('[aria-label="Touch placement marker"]').count(),1);
       assert.equal(await mapDocumentTop(),initialTop);
+      const touchMarker=moveMap.locator('[aria-label="Touch placement marker"]');
+      const stagedTransform=await touchMarker.getAttribute("transform");
+      await geoPreview.getByRole("button",{name:"Zoom to touch preview",exact:true}).click();
+      const focusedTransform=await touchMarker.getAttribute("transform");
+      assert.equal(focusedTransform.split(" scale")[0],stagedTransform.split(" scale")[0]);
+      assert.equal(focusedTransform.split(" scale")[1],"(0.25)");
+      assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+
       await geoPreview.getByRole("button",{name:"Discard touch preview",exact:true}).click();
       assert.equal(await confirmTouch.count(),0);
       assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
       assert.equal(await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).count(),1);
+      await geoPreview.getByRole("button",{name:"Fit outline",exact:true}).click();
       await tapTarget();
       await confirmTouch.click();
       assert.equal(await confirmTouch.count(),0);
