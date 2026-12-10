@@ -664,18 +664,30 @@ try {
     await geoPreview.getByRole("alert").waitFor();
     assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
     await moveMap.scrollIntoViewIfNeeded();
-    const insertTarget=await moveMap.evaluate(svg=>{
+    const insertTarget=()=>moveMap.evaluate(svg=>{
       const vertices=svg.querySelector('polygon').getAttribute('points').split(' ').map(v=>v.split(',').map(Number));
       const p=svg.createSVGPoint();p.x=(vertices[3][0]+vertices[0][0])/2-5;p.y=(vertices[3][1]+vertices[0][1])/2;const client=p.matrixTransform(svg.getScreenCTM());return {x:client.x,y:client.y};
     });
     const touchSession=await context.newCDPSession(page);
     try{
-      await touchSession.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[insertTarget]});
-      await touchSession.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      const tapTarget=async()=>{
+        await moveMap.scrollIntoViewIfNeeded();
+        await touchSession.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[await insertTarget()]});
+        await touchSession.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      };
+      const mapDocumentTop=()=>moveMap.evaluate(svg=>svg.getBoundingClientRect().top+window.scrollY);
+      const initialTop=await mapDocumentTop();
+      await tapTarget();
       const confirmTouch=geoPreview.getByRole("button",{name:"Confirm touch placement",exact:true});
       await confirmTouch.waitFor();
       assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
       assert.equal(await moveMap.locator('[aria-label="Touch placement marker"]').count(),1);
+      assert.equal(await mapDocumentTop(),initialTop);
+      await geoPreview.getByRole("button",{name:"Discard touch preview",exact:true}).click();
+      assert.equal(await confirmTouch.count(),0);
+      assert.deepEqual(await geoPreview.locator("li").allTextContents(),moveOriginal);
+      assert.equal(await geoPreview.getByRole("button",{name:"Cancel map edit",exact:true}).count(),1);
+      await tapTarget();
       await confirmTouch.click();
       assert.equal(await confirmTouch.count(),0);
     }finally{await touchSession.detach();}
