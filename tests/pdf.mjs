@@ -57,3 +57,25 @@ for (const [path, approved] of [
 console.log(
   "PASS: real A4 PDFs contain multi-roof evidence, GPS, annotations, Unicode source properties, exact reconciled totals, limitations and correct independent approval; text remains within printable bounds",
 );
+
+for (const path of ["artifacts/measurement-survey.pdf","artifacts/measurement-quote.pdf","artifacts/measurement-prior.pdf"]) {
+  const text=execFileSync("pdftotext",["-layout",path,"-"],{encoding:"utf8"}).replace(/\s+/g," ");
+  if(path.includes("prior")){
+    assert.doesNotMatch(text,/Saved measurement evidence/);
+    assert.doesNotMatch(text,/SYNTHETIC-IMAGE-EVIDENCE/);
+  } else {
+    assert.match(text,/Saved measurement evidence - preliminary review/);
+    assert.match(text,/Entered roof area \(basis to verify\): 100 m²/);
+    assert.match(text,/Sketch horizontal area \(calibrated, preliminary\): 200 m²/);
+    assert.match(text,/Sketch gross single-pitch surface \(preliminary\): 400 m² at 60 degrees/);
+    assert.match(text,/SYNTHETIC-IMAGE-EVIDENCE/);
+    assert.doesNotMatch(text,/FORGED MEASUREMENT/);
+    assert.match(text,/Preliminary measurements do not update estimates/);
+  }
+  const boxes=execFileSync("pdftotext",["-bbox",path,"-"],{encoding:"utf8"});
+  for (const m of boxes.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"/g)) {
+    const [x1,y1,x2,y2]=m.slice(1).map(Number);
+    assert.ok(x1>=35&&x2<=560&&y1>=30&&y2<=830,path+": text outside printable bounds");
+  }
+}
+console.log("PASS: actual survey/quotation PDF evidence review is fixed to its captured roof revision, ignores forged fields and leaves prior PDFs unchanged");

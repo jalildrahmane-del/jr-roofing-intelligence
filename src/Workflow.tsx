@@ -1154,6 +1154,13 @@ export function Workflow({
                     <h3>{roof.name}</h3>
                     <p>{roof.area === null ? "Area not recorded" : `${roof.area.toLocaleString("en-GB")} m²`} · {roof.condition}</p>
                     <div className="survey-evidence-counts"><span>{roof.defects} defects</span><span>{roof.photos} linked photos</span></div>
+                    {roof.measurementReview && <details>
+                      <summary>Saved measurement evidence — preliminary review</summary>
+                      <dl>{roof.measurementReview.rows.map(item => <React.Fragment key={item.label}>
+                        <dt>{item.label}</dt><dd style={{overflowWrap: "anywhere", marginLeft: 0}}>{item.value}</dd>
+                      </React.Fragment>)}</dl>
+                      <p>{roof.measurementReview.limitations}</p>
+                    </details>}
                     {roof.gaps.length ? (
                       <div><strong>{roof.gaps.length} evidence gap{roof.gaps.length === 1 ? "" : "s"}</strong>
                         <ul>{roof.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>

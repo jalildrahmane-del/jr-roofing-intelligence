@@ -1,5 +1,6 @@
 import type { RecordItem } from "./model.ts";
 import { current } from "./tender.ts";
+import { roofMeasurementReview, type RoofMeasurementReview } from "./roof-measurement-review.ts";
 
 export type RoofEvidenceSummary = {
   roofId: string;
@@ -10,6 +11,7 @@ export type RoofEvidenceSummary = {
   photos: number;
   unphotographedDefects: number;
   gaps: string[];
+  measurementReview: RoofMeasurementReview | null;
 };
 
 /** Audit-style evidence indicators only; no engineering or access approval is inferred. */
@@ -35,6 +37,7 @@ export function roofEvidenceSummary(records: RecordItem[]): RoofEvidenceSummary[
       roofId: id, name: String(roof.data.name || "Unnamed roof"), area,
       condition: String(roof.data.condition || "Not assessed"),
       defects: linkedDefects.length, photos: linkedPhotos.length, unphotographedDefects, gaps,
+      measurementReview: roofMeasurementReview(roof),
     };
   });
 }
