@@ -7,7 +7,8 @@ import { imageSize } from "image-size";
 import type { Store } from "./store.ts";
 import type { User, RecordItem } from "../src/model.ts";
 import { text, positive } from "../src/model.ts";
-import { assessAttendanceFix } from "../src/workforce-geofence.ts";
+import { assessAttendanceFix, attendanceLocationFailureReason } from "../src/workforce-geofence.ts";
+import type { AttendanceDecision, AttendanceFix } from "../src/workforce-geofence.ts";
 import {
   createAttendanceChallenge,
   redeemAttendanceChallenge,
@@ -50,20 +51,17 @@ function saveWorkforcePhotos(store: Store, pid: string, photos: unknown, minimum
   });
 }
 
+function workforceRecord(row: any): RecordItem {
+  return { id: row.id, pid: row.pid, kind: row.kind, author: row.author, createdAt: row.created_at, data: JSON.parse(row.data) };
+}
+
 export function workforceRecords(store: Store, pid: string): RecordItem[] {
   return store.db
     .prepare(
       "SELECT * FROM records WHERE pid=? AND kind LIKE 'workforce.%' ORDER BY seq",
     )
     .all(pid)
-    .map((r: any) => ({
-      id: r.id,
-      pid: r.pid,
-      kind: r.kind,
-      author: r.author,
-      createdAt: r.created_at,
-      data: JSON.parse(r.data),
-    }));
+    .map(workforceRecord);
 }
 export function workforceAccess(store: Store, user: User, pid: string) {
   if (!store.db.prepare("SELECT id FROM projects WHERE id=?").get(pid))
@@ -129,7 +127,7 @@ export function workforceState(store: Store, user: User, pid: string) {
     };
     weekly[key].quantity += r.data.quantity;
   }
-  const report=attendanceReport(visible);
+  const { report, crossProjectHistory } = projectAttendanceReport(store, pid, visible);
   return {
     actions: workforceActions(visible,user),
     checkedAt: new Date().toISOString(),
@@ -139,14 +137,27 @@ export function workforceState(store: Store, user: User, pid: string) {
     config: user.role === "subcontractor-owner" ? { syntheticOnly: true, notice: "Company-scoped fictional workforce data; no GPS coordinates" } : config?.data,
     schedules: latestShifts(visible).map(r => ({ ...r, plannedHours: r.data.cancelled ? 0 : (Date.parse(r.data.end) - Date.parse(r.data.start)) / 3600000 - r.data.breakMinutes / 60 })),
     report,
-    comparison: plannedActualReport(visible,report),
+    comparison: plannedActualReport(visible,report,crossProjectHistory),
     weekly: Object.values(weekly),
   };
 }
+type AttendanceShift = {
+  attendanceId: string;
+  start: string;
+  end: string;
+  breakMinutes: number;
+  eventIds: string[];
+  reviewIds: string[];
+  day: string;
+  hours: number;
+  rate: number;
+  amount: number;
+};
+
 export function attendanceReport(records: RecordItem[]) {
   const events = records.filter((r) => r.kind === "workforce.event");
   const reviews = records.filter((r) => r.kind === "workforce.review");
-  const rows: any[] = [];
+  const rows = [];
   for (const workerId of new Set(events.map((r) => r.data.workerId))) {
     let start: number | null = null,
       breakStart: number | null = null,
@@ -157,7 +168,7 @@ export function attendanceReport(records: RecordItem[]) {
       rate = 0,
       amount = 0;
     let shiftEvents:string[]=[],shiftReviews:string[]=[];
-    const shifts: any[] = [];
+    const shifts: AttendanceShift[] = [];
     const exceptions: string[] = [];
     for (const e of events.filter((r) => r.data.workerId === workerId)) {
       const review = reviews.filter((r) => r.data.eventId === e.id).at(-1);
@@ -243,6 +254,76 @@ export function attendanceReport(records: RecordItem[]) {
     });
   }
   return rows;
+}
+
+function projectAttendanceReport(store: Store, pid: string, records: RecordItem[]) {
+  const report = attendanceReport(records);
+  const workerIds = report.filter(row => row.shifts.length).map(row => row.workerId);
+  const crossProjectHistory = new Map<string, string>();
+  if (!workerIds.length) return { report, crossProjectHistory };
+
+  // Only include events and reviews for workers already in the scoped report.
+  const otherRecords = store.db.prepare(`
+    SELECT * FROM records
+    WHERE pid <> ? AND kind IN ('workforce.event', 'workforce.review')
+      AND json_extract(data, '$.workerId') IN (SELECT value FROM json_each(?))
+    ORDER BY seq
+  `).all(pid, JSON.stringify(workerIds)).map(workforceRecord);
+  // Include only immutable evidence IDs, never coordinates, project details or raw
+  // records, in an opaque server-side epoch. New cross-project evidence or
+  // corrections must invalidate old matches even if the same local shift
+  // becomes eligible again. Conservative: any other-project history change for
+  // this worker requires fresh attestation (including unrelated shift dates).
+  const evidenceByWorker = new Map<string, string[]>();
+  for (const record of otherRecords) {
+    const ids = evidenceByWorker.get(record.data.workerId) ?? [];
+    ids.push(record.id);
+    evidenceByWorker.set(record.data.workerId, ids);
+  }
+  for (const [workerId, ids] of evidenceByWorker) {
+    crossProjectHistory.set(workerId, createHash("sha256").update(JSON.stringify(ids)).digest("hex"));
+  }
+  const recordsByProject = new Map<string, RecordItem[]>();
+  for (const record of otherRecords) {
+    const projectRecords = recordsByProject.get(record.pid) ?? [];
+    projectRecords.push(record);
+    recordsByProject.set(record.pid, projectRecords);
+  }
+  const intervalsByWorker = new Map<string, { start: number; end: number }[]>();
+  for (const projectRecords of recordsByProject.values()) {
+    for (const row of attendanceReport(projectRecords)) {
+      const intervals = intervalsByWorker.get(row.workerId) ?? [];
+      for (const shift of row.shifts) {
+        const start = Date.parse(shift.start);
+        const end = Date.parse(shift.end);
+        if (start < end) intervals.push({ start, end });
+      }
+      intervalsByWorker.set(row.workerId, intervals);
+    }
+  }
+
+  const scopedReport = report.map(row => {
+    const intervals = intervalsByWorker.get(row.workerId);
+    if (!intervals?.length) return row;
+    const conflicts = new Set(row.shifts.filter(shift => {
+      const start = Date.parse(shift.start);
+      const end = Date.parse(shift.end);
+      return start < end && intervals.some(other => start < other.end && other.start < end);
+    }));
+    if (!conflicts.size) return row;
+    const shifts = row.shifts.filter(shift => !conflicts.has(shift));
+    const verifiedMs = shifts.reduce((total, shift) => total + Math.round(shift.hours * 3600000), 0);
+    const amount = shifts.reduce((total, shift) => total + shift.amount, 0);
+    return {
+      ...row,
+      verifiedHours: verifiedMs / 3600000,
+      amount: Math.round(amount * 100) / 100,
+      shifts,
+      // Keep the reason useful without disclosing the other project or its activity.
+      exceptions: [...row.exceptions, ...[...conflicts].map(shift => `${shift.attendanceId}: overlapping attendance on another project requires review`)],
+    };
+  });
+  return { report: scopedReport, crossProjectHistory };
 }
 export function workforceCommand(
   store: Store,
@@ -445,12 +526,20 @@ export function workforceCommand(
       if (!(next[last || "none"] || []).includes(d.event))
         throw Error("Invalid check-in/break/check-out sequence");
       if (typeof d.offline !== "boolean") throw Error("Offline flag required");
-      let gps: any = null,
-        qrVerified = false;
+      let gps: AttendanceDecision | { status: "unavailable"; distanceMetres: null; reason: string } | null = null;
+      let fix: AttendanceFix | null = null;
+      let qrVerified = false;
       if (!d.offline) {
-        gps = assessAttendanceFix(config.data as any, d.fix);
-        if (gps.status === "outside")
-          throw Error("GPS is outside the site boundary");
+        if (d.fix != null) {
+          if (d.locationFailure !== undefined) throw Error("Submit either a GPS fix or a location failure");
+          gps = assessAttendanceFix(config.data as any, d.fix);
+          const { latitude, longitude, accuracyMetres, capturedAt } = d.fix;
+          fix = { latitude, longitude, accuracyMetres, capturedAt };
+        } else {
+          const reason = attendanceLocationFailureReason(d.locationFailure);
+          if (!reason) throw Error("A GPS fix or valid location failure is required");
+          gps = { status: "unavailable", distanceMetres: null, reason: `${reason} (reported by device)` };
+        }
         const token = text(d.token, "Supervisor QR token", 2048),
           hash = createHash("sha256").update(token).digest("hex");
         if (
@@ -486,14 +575,7 @@ export function workforceCommand(
         offline: d.offline,
         capturedAt,
         gps,
-        fix: d.offline
-          ? null
-          : {
-              latitude: d.fix.latitude,
-              longitude: d.fix.longitude,
-              accuracyMetres: d.fix.accuracyMetres,
-              capturedAt: d.fix.capturedAt,
-            },
+        fix,
         qrVerified,
         status: "pending",
         notice: "Device time is untrusted; createdAt is server receipt time",
@@ -518,10 +600,12 @@ export function workforceCommand(
         )
           throw Error("Invalid corrected timestamp");
       }
-      if (event.data.offline && d.decision === "accepted" && !correctedAt)
-        throw Error(
-          "Offline acceptance requires an independently verified timestamp",
-        );
+      if (d.decision === "accepted" && !correctedAt) {
+        if (event.data.offline)
+          throw Error("Offline acceptance requires an independently verified timestamp");
+        if (event.data.gps?.status !== "within")
+          throw Error("GPS exception acceptance requires an independently verified timestamp");
+      }
       return append("review", {
         workerId: event.data.workerId,
         eventId: event.id,
@@ -532,7 +616,8 @@ export function workforceCommand(
     }
     if (action === "match") {
       supervisor();
-      const row=plannedActualReport(records,attendanceReport(records)).rows.find(r=>r.revisionId===d.planRevisionId);
+      const { report, crossProjectHistory } = projectAttendanceReport(store,pid,records);
+      const row=plannedActualReport(records,report,crossProjectHistory).rows.find(r=>r.revisionId===d.planRevisionId);
       if (!row?.actual || !row.inputFingerprint) throw Error("A current unique verified overlap is required; review plans or attendance first");
       if (row.workerId===user.id) throw Error("Forbidden: independent match reviewer required");
       if (d.inputFingerprint!==row.inputFingerprint) throw Error("Plan or attendance changed; refresh before matching");
@@ -549,7 +634,7 @@ export function workforceCommand(
     }
     if (action === "reconcile") {
       manager();
-      const report = attendanceReport(records).find(
+      const report = projectAttendanceReport(store, pid, records).report.find(
         (r) => r.workerId === d.workerId,
       );
       if (!report) throw Error("Attendance report not found");

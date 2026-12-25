@@ -2,7 +2,7 @@ import type { RecordItem } from "../src/model.ts";
 import { latestShifts } from "./workforce-shifts.ts";
 import { createHash } from "node:crypto";
 // Conservative diagnostic only: ambiguous overlaps are never assigned automatically.
-export function matchSchedules(records: RecordItem[], report: any[]) {
+export function matchSchedules(records: RecordItem[], report: any[], crossProjectHistory?: ReadonlyMap<string, string>) {
   const plans = latestShifts(records).filter((r) => !r.data.cancelled);
   const actual = report.flatMap((r) =>
     r.shifts.map((s: any) => ({ ...s, workerId: r.workerId })),
@@ -34,14 +34,17 @@ export function matchSchedules(records: RecordItem[], report: any[]) {
       verifiedHours: unique ? candidates[0].hours : null,
       varianceHours: unique ? candidates[0].hours - plannedHours : null,
       actual:unique?candidates[0]:null,
-      inputFingerprint:unique?createHash("sha256").update(JSON.stringify({plan:p,actual:candidates[0]})).digest("hex"):null,
+      inputFingerprint:unique?createHash("sha256").update(JSON.stringify({
+        plan:p,actual:candidates[0],
+        ...(crossProjectHistory?.has(p.data.workerId) ? {crossProjectHistory:crossProjectHistory.get(p.data.workerId)} : {}),
+      })).digest("hex"):null,
       notice:
         "Time overlap only; not proof of scheduled work or payment approval",
     };
   });
 }
-export function plannedActualReport(records:RecordItem[],report:any[]) {
-  const rows=matchSchedules(records,report).map(row=>{
+export function plannedActualReport(records:RecordItem[],report:any[],crossProjectHistory?:ReadonlyMap<string,string>) {
+  const rows=matchSchedules(records,report,crossProjectHistory).map(row=>{
     const latestMatch=records.filter(r=>r.kind==="workforce.match" && r.data.planId===row.planId).at(-1);
     const current=latestMatch && row.inputFingerprint && latestMatch.data.inputFingerprint===row.inputFingerprint && latestMatch.data.planRevisionId===row.revisionId;
     const matchStatus=latestMatch
