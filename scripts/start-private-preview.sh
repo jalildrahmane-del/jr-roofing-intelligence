@@ -12,7 +12,14 @@ if [[ "$(node -p 'process.versions.node.split(".")[0]')" -lt 24 ]]; then
   echo "Node.js 24 or newer is required." >&2
   exit 1
 fi
-echo "Use only fictional project data. Keep port 3000 PRIVATE in the Ports panel."
+echo "Use only fictional project data. In the Ports panel, ensure port 3000 is PRIVATE (not Public)."
+echo "If port 3000 is not listed, add it and select Private before continuing."
+read -r -p "Type PRIVATE to confirm the port is private: " confirmation
+if [[ "$confirmation" != "PRIVATE" ]]; then
+  echo "Private port visibility not confirmed; stopping." >&2
+  exit 1
+fi
+unset confirmation
 npm ci
 npm run build
 if node scripts/check-owner-account.ts; then
@@ -35,4 +42,4 @@ else
   unset password
 fi
 echo "Private Codespaces preview: use Ports > 3000 > Open in Browser."
-PORT=3000 npm start
+PORT=3000 JR_PREVIEW_MODE=private-codespaces JR_PRIVATE_PORT_CONFIRMED=1 npm start

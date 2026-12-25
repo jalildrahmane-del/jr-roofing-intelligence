@@ -1,6 +1,7 @@
 import { projectWeather } from "./weather.ts";
 import { documentCommand, documentState, documentPdf } from "./documents.ts";
 import { randomBytes } from "node:crypto";
+import { previewPolicy, previewOrigin, type PreviewPolicy } from "./preview-policy.ts";
 import { saveCommercial } from "./commercial-control.ts";
 import { workforceCommand, workforceState, workforceDirectorSummary } from "./workforce.ts";
 import { createServer } from "node:http";
@@ -13,7 +14,7 @@ import { saveTender } from "./tender.ts";
 import { renderReport } from "./report.ts";
 import { positive, text, preliminaryLoad } from "../src/model.ts";
 import type { User } from "../src/model.ts";
-export function createApp(store: Store, root = resolve("dist")) {
+export function createApp(store: Store, root = resolve("dist"), policy: PreviewPolicy = previewPolicy()) {
   root = resolve(root);
   const workforceKey = randomBytes(32);
   const attempts = new Map<string, { n: number; until: number }>();
@@ -33,15 +34,11 @@ export function createApp(store: Store, root = resolve("dist")) {
       res.end(JSON.stringify(data));
     };
     try {
-      const codespace = process.env.CODESPACE_NAME;
-      const forwardedHost = codespace && /^[a-z0-9-]+$/.test(codespace)
-        ? `${codespace}-${process.env.PORT || "3000"}.app.github.dev`
-        : null;
-      const isLocalHost = !!req.headers.host && /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host);
-      const isCodespaceHost = !!forwardedHost && req.headers.host === forwardedHost;
-      if (!isLocalHost && !isCodespaceHost)
-        return reply(403, { error: "Only localhost or the configured private Codespaces preview is enabled" });
-      const url = new URL(req.url || "/", `http://${req.headers.host}`);
+      const allowedOrigin = previewOrigin(policy, req.headers.host, req.socket.remoteAddress);
+      if (!allowedOrigin)
+        return reply(403, { error: "Only localhost or the explicitly enabled private Codespaces preview is allowed" });
+      const isCodespaceHost = allowedOrigin.startsWith("https://");
+      const url = new URL(req.url || "/", allowedOrigin);
       const legacy = url.pathname.startsWith("/legacy/");
       res.setHeader(
         "Content-Security-Policy",
@@ -84,8 +81,7 @@ export function createApp(store: Store, root = resolve("dist")) {
       }
       if (!["GET", "HEAD"].includes(req.method || "")) {
         const origin = req.headers.origin;
-        const forwardedOrigin = isCodespaceHost ? `https://${forwardedHost}` : null;
-        if (!origin || (origin !== `http://${req.headers.host}` && origin !== forwardedOrigin))
+        if (origin !== allowedOrigin)
           return reply(403, { error: "Same-origin request required" });
         if (!req.headers["content-type"]?.startsWith("application/json"))
           return reply(415, { error: "JSON required" });
@@ -147,7 +143,7 @@ export function createApp(store: Store, root = resolve("dist")) {
         store.logout(token);
         res.setHeader(
           "Set-Cookie",
-          "jr_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+          `jr_session=; HttpOnly; SameSite=Strict; ${isCodespaceHost ? "Secure; " : ""}Path=/; Max-Age=0`,
         );
         return reply(200, { ok: true });
       }
@@ -328,10 +324,10 @@ if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === resolve(process.argv[1])
 ) {
-  const port = Number(process.env.PORT || 3000),
-    store = new Store(process.env.JR_DB || ".data/jr.sqlite");
-  const bindHost = process.env.CODESPACE_NAME && /^[a-z0-9-]+$/.test(process.env.CODESPACE_NAME) ? "0.0.0.0" : "127.0.0.1";
-  createApp(store).listen(port, bindHost, () =>
-    console.log(`JR Roofing Intelligence: http://127.0.0.1:${port}`),
+  // Reject unsupported deployment settings before opening or creating the DB.
+  const policy = previewPolicy();
+  const store = new Store(process.env.JR_DB || ".data/jr.sqlite");
+  createApp(store, resolve("dist"), policy).listen(policy.port, policy.bindHost, () =>
+    console.log(`JR Roofing Intelligence: http://127.0.0.1:${policy.port}`),
   );
 }
