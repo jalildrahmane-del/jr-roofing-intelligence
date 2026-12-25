@@ -10,6 +10,8 @@ Step 9 adds planned-versus-verified workforce comparisons, supervisor-confirmed 
 
 ## Prototype completion and owner acceptance
 
+**Current completion programme (25 December 2026):** [release acceptance ledger](docs/RELEASE-ACCEPTANCE-2026-12-25.md) and [Issue #234](https://github.com/jalildrahmane-del/jr-roofing-intelligence/issues/234). Security repair #233, encrypted recovery #235, disconnected synthetic AI contract #236 and attendance integration #237 are merged. The historical implementation notes below do not establish current release acceptance. Real staff data, paid AI, and deployment remain unauthorised.
+
 Use [the prototype acceptance matrix](docs/PROTOTYPE-ACCEPTANCE.md) to distinguish automated validation from manual iPhone and owner checks. A green CI run is not proof of a live preview or final acceptance. No production deployment or paid AI is enabled.
 
 ## Start locally
