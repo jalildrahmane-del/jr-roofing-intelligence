@@ -13,10 +13,11 @@
     "start": "node server/index.ts",
     "test": "node --test tests/*.test.ts",
     "test:browser": "node tests/browser.mjs && node tests/tender-browser.mjs && node tests/gates-browser.mjs && node tests/workforce-browser.mjs && node tests/workforce-integration-browser.mjs && node tests/documents-browser.mjs && node tests/safety-authoring-browser.mjs && node tests/project-access-browser.mjs && node tests/workforce-comparison-browser.mjs",
-    "validate": "npm run typecheck && npm test && npm run build && npm run test:browser && npm run test:dev && npm run test:pdf",
+    "validate": "npm run audit:dependencies && npm run typecheck && npm test && npm run build && npm run test:browser && npm run test:dev && npm run test:pdf",
     "backup": "node scripts/backup.ts",
     "test:dev": "node tests/dev.mjs",
-    "test:pdf": "node tests/pdf.mjs"
+    "test:pdf": "node tests/pdf.mjs",
+    "audit:dependencies": "npm audit --audit-level=high"
   },
   "dependencies": {
     "image-size": "2.0.4",
@@ -36,6 +37,6 @@
     "playwright": "1.62.1",
     "prettier": "3.8.1",
     "typescript": "6.0.3",
-    "vite": "8.2.1"
+    "vite": "8.4.5"
   }
 }
