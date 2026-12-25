@@ -36,7 +36,7 @@ export function matchSchedules(records: RecordItem[], report: any[], crossProjec
       actual:unique?candidates[0]:null,
       inputFingerprint:unique?createHash("sha256").update(JSON.stringify({
         plan:p,actual:candidates[0],
-        ...(crossProjectHistory?.has(p.data.workerId) ? {crossProjectHistory:crossProjectHistory.get(p.data.workerId)} : {}),
+        ...(crossProjectHistory?.has(candidates[0].attendanceId) ? {crossProjectHistory:crossProjectHistory.get(candidates[0].attendanceId)} : {}),
       })).digest("hex"):null,
       notice:
         "Time overlap only; not proof of scheduled work or payment approval",

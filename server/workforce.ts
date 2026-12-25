@@ -155,10 +155,22 @@ type AttendanceShift = {
 };
 
 export function attendanceReport(records: RecordItem[]) {
-  const events = records.filter((r) => r.kind === "workforce.event");
-  const reviews = records.filter((r) => r.kind === "workforce.review");
+  // Preserve append order and latest-review semantics with indexed lookups;
+  // historical replay calls this routine repeatedly, so avoid a review scan
+  // for every event.
+  const eventsByWorker = new Map<string, RecordItem[]>();
+  const reviewsByEvent = new Map<string, RecordItem>();
+  for (const record of records) {
+    if (record.kind === "workforce.event") {
+      const events = eventsByWorker.get(record.data.workerId) ?? [];
+      events.push(record);
+      eventsByWorker.set(record.data.workerId, events);
+    } else if (record.kind === "workforce.review") {
+      reviewsByEvent.set(record.data.eventId, record);
+    }
+  }
   const rows = [];
-  for (const workerId of new Set(events.map((r) => r.data.workerId))) {
+  for (const [workerId, events] of eventsByWorker) {
     let start: number | null = null,
       breakStart: number | null = null,
       breakMs = 0,
@@ -170,8 +182,8 @@ export function attendanceReport(records: RecordItem[]) {
     let shiftEvents:string[]=[],shiftReviews:string[]=[];
     const shifts: AttendanceShift[] = [];
     const exceptions: string[] = [];
-    for (const e of events.filter((r) => r.data.workerId === workerId)) {
-      const review = reviews.filter((r) => r.data.eventId === e.id).at(-1);
+    for (const e of events) {
+      const review = reviewsByEvent.get(e.id);
       if (!review || review.data.decision !== "accepted") {
         pending += !review ? 1 : 0;
         exceptions.push(`${e.id}: ${review?.data.decision || "pending"}`);
@@ -256,9 +268,49 @@ export function attendanceReport(records: RecordItem[]) {
   return rows;
 }
 
+type GrossInterval = { start: number; end: number };
+type HistoryTransition = { evidenceId: string; affected: GrossInterval[] };
+const MAX_HISTORY_REPLAY_RECORDS = 256;
+
+function grossInterval(shift: AttendanceShift): GrossInterval {
+  return { start: Date.parse(shift.start), end: Date.parse(shift.end) };
+}
+function intervalsOverlap(left: GrossInterval, right: GrossInterval) {
+  return left.start < left.end && right.start < right.end &&
+    left.start < right.end && right.start < left.end;
+}
+
+// Replay this worker's append-only evidence for ONE other project. Include
+// transitions where a verified shift is added, removed or re-reviewed. A
+// correction to an earlier event may alter later sequence eligibility without
+// changing that later shift's own IDs, so the transition's append ID matters.
+function verifiedHistoryTransitions(records: RecordItem[]): HistoryTransition[] {
+  const transitions: HistoryTransition[] = [];
+  const prefix: RecordItem[] = [];
+  let previous = new Map<string, AttendanceShift>();
+  for (const record of records) {
+    prefix.push(record);
+    const current = new Map((attendanceReport(prefix)[0]?.shifts ?? [])
+      .map(shift => [shift.attendanceId, shift]));
+    const affected: GrossInterval[] = [];
+    for (const [id, old] of previous) {
+      const next = current.get(id);
+      if (!next || JSON.stringify(old) !== JSON.stringify(next)) affected.push(grossInterval(old));
+    }
+    for (const [id, next] of current) {
+      const old = previous.get(id);
+      if (!old || JSON.stringify(old) !== JSON.stringify(next)) affected.push(grossInterval(next));
+    }
+    if (affected.length) transitions.push({ evidenceId: record.id, affected });
+    previous = current;
+  }
+  return transitions;
+}
+
 function projectAttendanceReport(store: Store, pid: string, records: RecordItem[]) {
   const report = attendanceReport(records);
   const workerIds = report.filter(row => row.shifts.length).map(row => row.workerId);
+  // Opaque match-history fingerprints keyed by local attendance ID, not worker.
   const crossProjectHistory = new Map<string, string>();
   if (!workerIds.length) return { report, crossProjectHistory };
 
@@ -269,47 +321,51 @@ function projectAttendanceReport(store: Store, pid: string, records: RecordItem[
       AND json_extract(data, '$.workerId') IN (SELECT value FROM json_each(?))
     ORDER BY seq
   `).all(pid, JSON.stringify(workerIds)).map(workforceRecord);
-  // Include only immutable evidence IDs, never coordinates, project details or raw
-  // records, in an opaque server-side epoch. New cross-project evidence or
-  // corrections must invalidate old matches even if the same local shift
-  // becomes eligible again. Conservative: any other-project history change for
-  // this worker requires fresh attestation (including unrelated shift dates).
-  const evidenceByWorker = new Map<string, string[]>();
+  const recordsByWorkerProject = new Map<string, RecordItem[]>();
   for (const record of otherRecords) {
-    const ids = evidenceByWorker.get(record.data.workerId) ?? [];
-    ids.push(record.id);
-    evidenceByWorker.set(record.data.workerId, ids);
+    const key = JSON.stringify([record.data.workerId, record.pid]);
+    const group = recordsByWorkerProject.get(key) ?? [];
+    group.push(record);
+    recordsByWorkerProject.set(key, group);
   }
-  for (const [workerId, ids] of evidenceByWorker) {
-    crossProjectHistory.set(workerId, createHash("sha256").update(JSON.stringify(ids)).digest("hex"));
-  }
-  const recordsByProject = new Map<string, RecordItem[]>();
-  for (const record of otherRecords) {
-    const projectRecords = recordsByProject.get(record.pid) ?? [];
-    projectRecords.push(record);
-    recordsByProject.set(record.pid, projectRecords);
-  }
-  const intervalsByWorker = new Map<string, { start: number; end: number }[]>();
-  for (const projectRecords of recordsByProject.values()) {
-    for (const row of attendanceReport(projectRecords)) {
-      const intervals = intervalsByWorker.get(row.workerId) ?? [];
-      for (const shift of row.shifts) {
-        const start = Date.parse(shift.start);
-        const end = Date.parse(shift.end);
-        if (start < end) intervals.push({ start, end });
-      }
-      intervalsByWorker.set(row.workerId, intervals);
+  const intervalsByWorker = new Map<string, GrossInterval[]>();
+  const localRows = new Map(report.map(row => [row.workerId, row]));
+  const evidenceByAttendance = new Map<string, Set<string>>();
+  for (const group of recordsByWorkerProject.values()) {
+    const workerId = group[0].data.workerId;
+    const localShifts = localRows.get(workerId)?.shifts ?? [];
+    const intervals = intervalsByWorker.get(workerId) ?? [];
+    for (const shift of attendanceReport(group)[0]?.shifts ?? []) intervals.push(grossInterval(shift));
+    intervalsByWorker.set(workerId, intervals);
+
+    // Bounded replay for the synthetic pilot. For larger histories preserve
+    // the conservative broad invalidation guarantee rather than silently
+    // omitting past conflicts. An indexed checkpointed history is required
+    // before real-person operation.
+    const fallback = group.length > MAX_HISTORY_REPLAY_RECORDS;
+    const transitions = fallback ? [] : verifiedHistoryTransitions(group);
+    for (const localShift of localShifts) {
+      const interval = grossInterval(localShift);
+      const ids = fallback ? group.map(record => record.id) :
+        transitions.filter(transition => transition.affected.some(other => intervalsOverlap(interval, other)))
+          .map(transition => transition.evidenceId);
+      if (!ids.length) continue;
+      const evidence = evidenceByAttendance.get(localShift.attendanceId) ?? new Set<string>();
+      for (const id of ids) evidence.add(id);
+      evidenceByAttendance.set(localShift.attendanceId, evidence);
     }
+  }
+  // Deterministic sorted immutable IDs only. Never expose other-project
+  // identifiers, evidence IDs, timestamps, coordinates or raw records.
+  for (const [attendanceId, ids] of evidenceByAttendance) {
+    crossProjectHistory.set(attendanceId, createHash("sha256").update(JSON.stringify([...ids].sort())).digest("hex"));
   }
 
   const scopedReport = report.map(row => {
     const intervals = intervalsByWorker.get(row.workerId);
     if (!intervals?.length) return row;
-    const conflicts = new Set(row.shifts.filter(shift => {
-      const start = Date.parse(shift.start);
-      const end = Date.parse(shift.end);
-      return start < end && intervals.some(other => start < other.end && other.start < end);
-    }));
+    const conflicts = new Set(row.shifts.filter(shift =>
+      intervals.some(other => intervalsOverlap(grossInterval(shift), other))));
     if (!conflicts.size) return row;
     const shifts = row.shifts.filter(shift => !conflicts.has(shift));
     const verifiedMs = shifts.reduce((total, shift) => total + Math.round(shift.hours * 3600000), 0);
