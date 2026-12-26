@@ -74,3 +74,23 @@ it is not genuine AI and is not connected to the application UI/API.
 - Persistence identifies actual model and request, preserves human-only source
   statements, enforces a fresh independent reviewer and rejects stale review.
   Draft displays and PDF label proposals/limitations, never verified engineering.
+
+## Synthetic budget readiness increment
+A disconnected internal ledger uses existing append-only project records and
+hash-linked audit integrity (no schema migration). It stores only SHA-256
+idempotency/request fingerprints, synthetic integer micro-GBP bounds and states,
+not source text, provider credentials or output. Entries are hidden from normal
+project snapshots, document source lists and dossier audit exports. There is no
+HTTP API or provider dispatch wiring.
+
+Inside a SQLite immediate transaction the ledger enforces single-request,
+project/global daily and monthly caps; matching idempotency keys cannot create
+another reservation, and mismatched caller/project/fingerprint/amount fails.
+Only the initiating editor can mark a synthetic dispatch, once. A lost response
+or crash preserves a full unresolved hold, even across UTC budget windows.
+Only a wholly undispatched reservation can be released; submitted/uncertain
+entries require trusted settlement, with manager reconciliation after access
+revocation. An overrun is recorded, then freezes new reservations and mock
+dispatches. Actual provider billing reconciliation, trusted token estimators,
+pricing/version configuration, verified live usage, recovery of overruns,
+operational oversight, and owner-approved live activation remain absent.

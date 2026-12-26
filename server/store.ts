@@ -145,7 +145,7 @@ export class Store {
               records.some(
                 (r) =>
                   r.pid === p.id &&
-                  !r.kind.startsWith("workforce.") &&
+                  !r.kind.startsWith("workforce.") && r.kind !== "internal.ai-budget" &&
                   (r.author === user.id ||
                     (r.kind === "allocation" && r.data.worker === user.id)),
               ) ||
@@ -161,7 +161,7 @@ export class Store {
         : projects.filter((p:any)=>permissions.get(p.id) ||
           (user.role === "supervisor" && records.filter(r=>r.pid===p.id && r.kind==="workforce.config").at(-1)?.data.supervisors?.includes(user.id)));
     const visibleRecords = records.filter(r=>
-      !r.kind.startsWith("workforce.") && r.kind !== "project.access" &&
+      !r.kind.startsWith("workforce.") && r.kind !== "project.access" && r.kind !== "internal.ai-budget" &&
       !!permissions.get(r.pid) &&
       (user.role === "manager" || !r.kind.startsWith("commercial.")));
     return {

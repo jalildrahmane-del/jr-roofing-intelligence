@@ -219,7 +219,7 @@ export function createApp(store: Store, root = resolve("dist"), policy: PreviewP
           )
           .all()
           .filter((r: any) => {
-            if (r.action.startsWith("workforce.") || r.action === "project.access") return false;
+            if (r.action.startsWith("workforce.") || r.action === "project.access" || r.action === "internal.ai-budget") return false;
             if (user.role !== "manager" && r.action.startsWith("commercial.")) return false;
             const d = JSON.parse(r.detail);
             return (
