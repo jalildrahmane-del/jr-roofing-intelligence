@@ -28,6 +28,7 @@ function currentSource(records: RecordItem[], source: RecordItem) {
   );
 }
 export function documentStatus(records: RecordItem[], doc: RecordItem) {
+  if (doc.data.syntheticRehearsal === true) return "Synthetic rehearsal — never for issue";
   if (
     records
       .filter(
@@ -73,7 +74,7 @@ export function documentState(store: Store, user: User, pid: string) {
     documents: records
       .filter((r) => r.kind === "intelligence.draft")
       .map((r) => ({ ...r, status: documentStatus(records, r),
-        canReview: user.role === "manager" && r.author !== user.id && currentSource(records,r) && !documentStatus(records,r).startsWith("Stale"),
+        canReview: r.data.syntheticRehearsal !== true && user.role === "manager" && r.author !== user.id && currentSource(records,r) && !documentStatus(records,r).startsWith("Stale"),
         reviewItems: documentReviewItems(r.data.type),
         reviewHistory: records.filter(review=>review.kind==="intelligence.review" && review.data.documentId===r.id).map(review=>({...review,reviewerName:store.db.prepare("SELECT name FROM users WHERE id=?").get(review.author)?.name||review.author})),
       })),
@@ -109,6 +110,8 @@ export function documentCommand(
       const old = records.find((r) => r.kind === kind && r.id === d.replaces);
       if (!old || !currentSource(records, old))
         throw Error("Current revision required");
+      if (old.kind === "intelligence.draft" && old.data.syntheticRehearsal === true)
+        throw Error("Synthetic rehearsal cannot become an issueable revision");
       return {
         entityId: old.data.entityId,
         version: old.data.version + 1,
@@ -181,6 +184,8 @@ export function documentCommand(
         (r) => r.id === d.documentId && r.kind === "intelligence.draft",
       );
       if (!doc) throw Error("Document not found");
+      if (doc.data.syntheticRehearsal === true)
+        throw Error("Synthetic rehearsal cannot be reviewed for issue");
       if (doc.author === user.id)
         throw Error("Forbidden: author cannot review own document");
       if (!["accepted", "rejected"].includes(d.decision) || d.attest !== true)
@@ -216,6 +221,8 @@ export async function documentPdf(
   const records = access(store, user, pid),
     doc = records.find((r) => r.id === id && r.kind === "intelligence.draft");
   if (!doc) throw Error("Document not found");
+  if (doc.data.syntheticRehearsal === true)
+    throw Error("Synthetic rehearsal cannot be exported for issue");
   const pdf = new PDFDocument({ size: "A4", margin: 48 }),
     chunks: Buffer[] = [];
   const done = new Promise<Buffer>((resolve, reject) => {

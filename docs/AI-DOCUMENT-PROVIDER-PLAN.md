@@ -126,3 +126,30 @@ estimation, automatic permission grant, document persistence or approval. Before
 live use, final grant/source verification and persistent draft append must be
 bound transactionally, and live provider usage/retention, reconciliation,
 owner authorization and privacy/staging acceptance remain separate gates.
+
+## In-memory synthetic adoption rehearsal
+
+The internal `rehearseSyntheticDraft` composes the budgeted mock with an
+explicit confirmation callback. It accepts RAMS and CPP fixtures only,
+requires an isolated in-memory SQLite store, and remains disconnected from any
+HTTP/UI generation route. Tests use fictional records and a deterministic mock;
+the in-memory check is a persistence boundary, not a method to classify real data.
+The submitted and settled simulated receipt remains recorded if adoption is
+declined or fails, preventing repeated dispatch with the same key.
+
+Only explicit confirmation of a detached preview copy permits adoption.
+A single write transaction revalidates author identity/role and edit grant,
+current exact source records and content hashes, settled reservation and amount,
+and prevents duplicate adoption. Callback edits cannot alter trusted preview data.
+The appended rehearsal record retains exact source provenance, mock proposals and
+limitations and an immutable-for-issue synthetic marker. It cannot be independently
+reviewed for issue, exported via the document PDF endpoint, or revised into an
+issueable human-authored draft. The ordinary document UI hides those controls;
+the server guards them independently. A file-backed store also rejects these
+marked drafts at append. No database schema changes are required.
+
+This demonstrates the transaction boundary with fictional data, not real AI
+generation, production draft persistence, human acceptance, or certification.
+Real provider configuration and budget reconciliation, privacy/security approval,
+retention, explicit authorization and production output validation are still
+required. The production generation command remains disabled.
