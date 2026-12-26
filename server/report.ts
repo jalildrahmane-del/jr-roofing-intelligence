@@ -283,6 +283,10 @@ export function renderReport(
             "Takeoff",
             `${l.quantityMilli / 1000} ${l.unit}; basis ${l.basis}; base ${l.quantity}; waste ${l.waste}%`,
           );
+          if (l.basis === "survey-footprint") {
+            row("Preliminary quantity source", "Approximate WGS84 horizontal footprint; draft only. No pitch or opening deductions. Independent verification and revision required before approval.");
+            row("Adopted roof revision / reason", (l.surveyAdoption?.roofRevisionId || "Unavailable") + " / " + (l.surveyAdoption?.note || "Unavailable"));
+          }
           row(
             "Rate / line total",
             `${pounds(l.ratePence)} / ${pounds(l.extendedPence)}`,

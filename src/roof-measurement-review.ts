@@ -12,7 +12,7 @@ export type RoofMeasurementReview = {
   rows: { label: string; value: string }[];
   limitations: string;
 };
-const limitations = "Review only. The entered roof area may use a different measurement basis. Compare the sources and independently verify quantities before use. Preliminary measurements do not update estimates or certify the survey. No openings or waste applied.";
+const limitations = "Review only. The entered roof area may use a different measurement basis. Compare the sources and independently verify quantities before use. Preliminary measurements do not update estimates automatically or certify the survey. Explicit adoption of the saved geographic footprint is draft-only. No openings or waste applied.";
 const metres = (value: number, unit: string) => value.toLocaleString("en-GB", { maximumFractionDigits: 3 }) + " " + unit;
 
 export function roofMeasurementReview(roof: RecordItem): RoofMeasurementReview | null {

@@ -7,6 +7,7 @@ import {
   calculate,
   pounds,
   estimateWarnings,
+  preliminaryFootprint,
 } from "./tender.ts";
 import type { LineInput, Pricing } from "./tender.ts";
 import { api } from "./api.ts";
@@ -367,6 +368,10 @@ function EstimateEditor({
   function update(i: number, patch: Partial<LineInput>) {
     setLines((a) => a.map((l, n) => (n === i ? { ...l, ...patch } : l)));
   }
+  function footprintValue(roofId: string) {
+    try { return preliminaryFootprint(roofs.find(r => r.data.entityId === roofId)); }
+    catch { return ""; }
+  }
   const values = record?.data || {};
   return (
     <section>
@@ -493,7 +498,7 @@ function EstimateEditor({
                 <select
                   aria-label={"Roof for cost line " + (i + 1)}
                   value={l.roofId}
-                  onChange={(e) => update(i, { roofId: e.target.value })}
+                  onChange={(e) => update(i, { roofId: e.target.value, surveyAdoption: undefined })}
                 >
                   <option value="">Project-wide cost</option>
                   {roofs.map((r) => (
@@ -509,11 +514,13 @@ function EstimateEditor({
                   aria-label={"Quantity basis " + (i + 1)}
                   value={l.basis}
                   onChange={(e) =>
-                    update(i, { basis: e.target.value as LineInput["basis"] })
+                    update(i, { basis: e.target.value as LineInput["basis"], surveyAdoption: undefined,
+                      ...(l.basis === "survey-footprint" && e.target.value === "measured" ? {quantity: ""} : {}) })
                   }
                 >
                   <option value="measured">Measured quantity</option>
                   <option value="roof-area">Linked measured roof area</option>
+                  <option value="survey-footprint">Preliminary geographic footprint (draft only)</option>
                 </select>
               </label>
               <label>
@@ -523,12 +530,12 @@ function EstimateEditor({
                   min="0.001"
                   step="0.001"
                   required={l.basis === "measured"}
-                  disabled={l.basis === "roof-area"}
+                  disabled={l.basis !== "measured"}
                   value={
                     l.basis === "roof-area"
                       ? roofs.find((r) => r.data.entityId === l.roofId)?.data
                           .area || ""
-                      : l.quantity
+                      : l.basis === "survey-footprint" ? footprintValue(l.roofId) : l.quantity
                   }
                   onChange={(e) => update(i, { quantity: e.target.value })}
                 />
@@ -584,6 +591,36 @@ function EstimateEditor({
                 />
               </label>
             </div>
+            {l.basis === "survey-footprint" && (
+              <div>
+                <p className="warning">Approximate horizontal WGS84 area only. No pitch or opening deductions. Waste is applied separately. Quotation approval is blocked until independently verified and revised to measured quantities.</p>
+                {footprintValue(l.roofId) !== "" ? (
+                  <>
+                    <label>
+                      Draft footprint adoption reason {i + 1}
+                      <textarea
+                        aria-label={"Draft footprint adoption reason " + (i + 1)}
+                        maxLength={300}
+                        required
+                        value={l.surveyAdoption?.note || ""}
+                        onChange={(e) => update(i, {surveyAdoption: l.surveyAdoption
+                          ? {...l.surveyAdoption, note: e.target.value}
+                          : {roofRevisionId: "", acknowledged: true, note: e.target.value}})}
+                      />
+                    </label>
+                    <label>
+                      <input type="checkbox"
+                        aria-label={"Confirm preliminary footprint for draft use " + (i + 1)}
+                        checked={l.surveyAdoption?.roofRevisionId === roofs.find(r => r.data.entityId === l.roofId)?.id}
+                        onChange={(e) => update(i, {surveyAdoption: {roofRevisionId: e.target.checked ? roofs.find(r => r.data.entityId === l.roofId)!.id : "",
+                          acknowledged: true, note: l.surveyAdoption?.note || ""}})}
+                      />
+                      I reviewed the saved roof revision and choose this preliminary footprint for draft use only.
+                    </label>
+                  </>
+                ) : <p>Save a valid geographic outline for this roof first.</p>}
+              </div>
+            )}
             {pricing && (
               <p>
                 Takeoff: {pricing.lines[i]?.quantityMilli / 1000} {l.unit} ·
@@ -1478,7 +1515,7 @@ export function Workflow({
           </p>
           <section className="commercial-comparison">
             <h2>Commercial option comparison</h2>
-            <p>Compare current, fully priced tender options. Superseded source measurements or unpriced lines are excluded from lowest-price indicators. This is not an approval or tender award.</p>
+            <p>Compare current, fully priced tender options. Superseded source measurements, preliminary footprints and unpriced lines are excluded from lowest-price indicators. This is not an approval or tender award.</p>
             {!estimates.length ? (
               <p>No tender options recorded.</p>
             ) : (

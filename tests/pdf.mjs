@@ -79,3 +79,16 @@ for (const path of ["artifacts/measurement-survey.pdf","artifacts/measurement-qu
   }
 }
 console.log("PASS: actual survey/quotation PDF evidence review is fixed to its captured roof revision, ignores forged fields and leaves prior PDFs unchanged");
+
+const footprintPdf = "artifacts/preliminary-footprint-quote.pdf";
+const footprintText=execFileSync("pdftotext",["-layout",footprintPdf,"-"],{encoding:"utf8"}).replace(/\s+/g," ");
+assert.match(footprintText,/DRAFT FOR REVIEW/);
+assert.match(footprintText,/Approximate WGS84 horizontal footprint; draft only/);
+assert.match(footprintText,/Independent verification and revision required before approval/);
+assert.match(footprintText,/Synthetic horizontal screening only/);
+const footprintBoxes=execFileSync("pdftotext",["-bbox",footprintPdf,"-"],{encoding:"utf8"});
+for(const m of footprintBoxes.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"/g)){
+ const [x1,y1,x2,y2]=m.slice(1).map(Number);
+ assert.ok(x1>=35&&x2<=560&&y1>=30&&y2<=830,"preliminary footprint text outside printable bounds");
+}
+console.log("PASS: draft footprint PDF identifies source basis, limitations and adoption reason; no text overflows printable bounds");
