@@ -1388,6 +1388,13 @@ try {
     await geoPreview.getByText("Local georeferenced reference image",{exact:true}).click();
     await geoPreview.getByRole("region",{name:"Saved image source record",exact:true}).waitFor();
     const savedSourcePanel=geoPreview.getByRole("region",{name:"Saved image source record",exact:true});
+    const evidenceCard=page.locator(".survey-evidence-card").filter({has:page.getByRole("heading",{name:"Main warehouse",exact:true})});
+    await evidenceCard.getByText("Saved measurement evidence — preliminary review",{exact:true}).click();
+    assert.ok((await evidenceCard.innerText()).includes("Entered roof area (basis to verify)"));
+    assert.ok((await evidenceCard.innerText()).includes("WGS84 horizontal footprint (spherical, approximate)"));
+    assert.ok((await evidenceCard.innerText()).includes(imageRecord.image.sha256));
+    assert.ok((await evidenceCard.innerText()).includes("Preliminary measurements do not update estimates"));
+    await evidenceCard.getByText("Saved measurement evidence — preliminary review",{exact:true}).click();
     assert.ok((await savedSourcePanel.textContent()).includes("Synthetic test source"));
     assert.ok((await savedSourcePanel.textContent()).includes(imageRecord.image.sha256));
     const savedSourcePending=page.waitForEvent("download");

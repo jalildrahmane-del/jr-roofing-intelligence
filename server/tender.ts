@@ -1,3 +1,4 @@
+import { roofMeasurementReview } from '../src/roof-measurement-review.ts';
 import {parseStoredReferenceImageRecord} from '../src/reference-image-record.ts';
 import { parseRoofGeoJson, roofGeoJsonExport } from "../src/roof-geojson.ts";
 import { parseRoofPlan } from "../src/roof-plan-record.ts";
@@ -383,6 +384,7 @@ export function saveTender(
       estimateId,
       snapshot: snap,
       fingerprint: digest(snap),
+      measurementReviews: snap.roofs.map(roofMeasurementReview).filter(review => review !== null),
       status: "Draft for review",
     });
   }

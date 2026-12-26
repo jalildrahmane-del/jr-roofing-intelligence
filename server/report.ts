@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { Store } from "./store.ts";
 import type { RecordItem } from "../src/model.ts";
 import { pounds } from "../src/tender.ts";
+import type { RoofMeasurementReview } from "../src/roof-measurement-review.ts";
 
 export function renderReport(
   store: Store,
@@ -113,6 +114,15 @@ export function renderReport(
           limitations: "Limitations / technical assumptions",
         }))
           row(label, r.data[k] || "Not recorded");
+        // Render only the evidence review captured on document creation. Older
+        // document snapshots never acquire new measurement claims at download.
+        const measurement = (record.data.measurementReviews as RoofMeasurementReview[] | undefined)
+          ?.find(review => review.roofRevisionId === r.id && review.version === 1);
+        if (measurement) {
+          heading("Saved measurement evidence - preliminary review");
+          for (const item of measurement.rows) row(item.label, item.value);
+          paragraph(measurement.limitations);
+        }
         if (
           !s.photos.some(
             (photo: RecordItem) => photo.data.roofId === r.data.entityId,
