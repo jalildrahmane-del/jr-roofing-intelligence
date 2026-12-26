@@ -49,14 +49,6 @@ jobs:
             echo 'Refusing to package sensitive or generated content'
             exit 1
           fi
-      - name: Publish Windows owner preview archive
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
-        with:
-          name: JR-Roofing-Intelligence-Windows-Owner-Preview
-          path: JR-Roofing-Intelligence-Windows-Owner-Preview.zip
-          retention-days: 14
-          if-no-files-found: error
 
   windows-owner-compatibility:
     if: ${{ github.event_name != 'pull_request' || (!github.event.repository.private && github.event.pull_request.head.repo.full_name == github.repository) }}

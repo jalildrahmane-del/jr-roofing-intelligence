@@ -1,5 +1,5 @@
 # JR Roofing Intelligence — Windows owner-preview packaging
-# Creates a source ZIP for local use; never embeds accounts, local databases, secrets or dependencies.
+# Creates a tracked-source ZIP for local use. Review tracked content before distributing.
 $ErrorActionPreference = "Stop"
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot ".."))
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "Git is required to create a clean preview ZIP." }
@@ -16,4 +16,4 @@ if (Test-Path $target) { throw "Archive already exists: $target" }
 if ($LASTEXITCODE -ne 0) { throw "Git archive failed." }
 Write-Host "Created $target"
 Write-Host "This archive contains source and a Windows launcher. Node.js 24+ is required."
-Write-Host "No real project data, database, passwords, node_modules or build outputs are included."
+Write-Host "Path/type checks passed. Review tracked content for private records and secrets before sharing."

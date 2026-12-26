@@ -37,7 +37,7 @@ Use the latest successful **main** workflow run, not a branch preview. Record co
 
 | Check | Expected outcome | Outcome/evidence |
 | --- | --- | --- |
-| Windows private preview start | Node 24+, extract main artifact, open local launcher, private account and successful login; no reset of existing data | NOT RUN |
+| Windows private preview start | Node 24+, extract the locally packaged, reviewed main source ZIP, open local launcher, private account and successful login; no reset of existing data | NOT RUN |
 | iPhone Safari private preview | Log in on actual iPhone, navigate all routes, keyboard/scroll/zoom, no cutoff or console/runtime issue | NOT RUN |
 | Fictional project survey | Two roofs, revisions, defect/photos, preliminary measurement and evidence limitations survive reload | NOT RUN |
 | Estimate and PDF/XLSX | Compare material source and quantities/totals; stale source cannot silently become approved | NOT RUN |
@@ -73,7 +73,7 @@ Verified main `605a1189730ff2d1d024450042d2b43389486b42`: full GitHub CI [519303
 
 ### Pilot sequencing
 
-1. Use a successful latest-main artifact, not a stale download. Record commit, workflow run, physical device/OS/browser and tester.
+1. Use a locally packaged source ZIP from the latest successful main commit after reviewing tracked content. CI tests the ZIP but does not publish it. Record commit, workflow run, physical device/OS/browser and tester.
 2. Use fictional project data only. Establish a local Windows account, confirm no database reset, and test the owner journey.
 3. Use an explicitly private HTTPS preview for iPhone testing. Confirm port visibility before signing in. Test camera and location allow/deny, offline queue and corrections with fictional worker records.
 4. Record independent measurement and commercial reconciliation, document review, engineering/QA/handover, role isolation and recovery evidence against A01–A12. A failed or untested item remains open.
