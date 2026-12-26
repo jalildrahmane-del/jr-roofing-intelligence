@@ -149,7 +149,8 @@ export function createApp(store: Store, root = resolve("dist"), policy: PreviewP
       }
       // Owner accounts are intentionally restricted to their scoped workforce view.
       if (user.role === "subcontractor-owner" && !(
-        (url.pathname === "/api/state" || url.pathname === "/api/workforce" || url.pathname === "/api/workforce-weather" || url.pathname.startsWith("/api/evidence/")) && req.method === "GET"
+        ((url.pathname === "/api/state" || url.pathname === "/api/workforce" || url.pathname.startsWith("/api/evidence/")) && req.method === "GET") ||
+        (url.pathname === "/api/workforce-weather" && req.method === "POST")
       )) return reply(403, { error: "Forbidden: subcontractor-owner workforce-only access" });
       if (url.pathname.startsWith("/api/evidence/") && req.method === "GET") {
         const asset = store.db
@@ -251,10 +252,14 @@ export function createApp(store: Store, root = resolve("dist"), policy: PreviewP
         const pdf=await documentPdf(store,user,url.searchParams.get("pid")||"",url.searchParams.get("id")||"");
         res.writeHead(200,{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=jr-document.pdf","Cache-Control":"no-store"});res.end(pdf);return;
       }
-      if (url.pathname === "/api/workforce-weather" && req.method === "GET") {
-        const pid = text(url.searchParams.get("pid"), "Project", 200);
+      if (url.pathname === "/api/workforce-weather") {
+        // External transfer is a deliberate same-origin JSON POST, not a GET.
+        // Link previews, refreshes and navigations must never cause egress.
+        if (req.method !== "POST") return reply(405, { error: "Method not allowed" });
+        const pid = text(body.pid, "Project", 200);
         const project = store.snapshot(user).projects.find(p => p.id === pid);
         if (!project) return reply(403, { error: "Forbidden: project access required" });
+        if (body.transferAcknowledged !== true) return reply(400, { error: "Acknowledge the external weather data transfer before requesting a forecast" });
         return reply(200, await projectWeather(project.address || ""));
       }
       if (url.pathname === "/api/workforce-director" && req.method === "GET")

@@ -6,6 +6,12 @@ import { ukPostcode } from "../src/workforce-weather.ts";
 type Fetcher = typeof fetch;
 const cache = new Map<string, { until: number; value: unknown }>();
 const TTL_MS = 15 * 60 * 1000;
+// Preview weather egress is disabled by default. The server operator must make
+// an explicit, separate decision about the synthetic site and both services.
+// Nothing in browser state, query parameters or project records can enable it.
+export function weatherTransferAllowed(env: NodeJS.ProcessEnv = process.env) {
+  return env.JR_SYNTHETIC_WEATHER_TRANSFER_CONFIRMED === "1";
+}
 export function forecastRisk(gustMph: number | null, rainMm: number | null) {
   // Planning prompts only; NOT engineering wind limits or site stop-work thresholds.
   const notes: string[] = [];
@@ -14,16 +20,26 @@ export function forecastRisk(gustMph: number | null, rainMm: number | null) {
   return notes;
 }
 async function getJson(url: string, fetcher: Fetcher): Promise<any> {
-  const response = await fetcher(url, { signal: AbortSignal.timeout(7000), headers: { Accept: "application/json" } });
+  const response = await fetcher(url, { signal: AbortSignal.timeout(7000), redirect: "error", headers: { Accept: "application/json" } });
   if (!response.ok) throw Error("Weather data service is temporarily unavailable");
   return response.json();
 }
 function finite(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
-export async function projectWeather(address: string, fetcher: Fetcher = fetch, now = Date.now()) {
+export async function projectWeather(address: string, fetcher?: Fetcher, now = Date.now()) {
   const postcode = ukPostcode(address);
   if (!postcode) throw Error("Add a valid UK postcode to the project's saved address to show a site-specific forecast");
+  // An explicitly injected transport supports offline tests only; HTTP routes
+  // call this function without an injected transport and cannot bypass the gate.
+  if (!fetcher) {
+    if (!weatherTransferAllowed()) {
+      cache.clear();
+      throw Error("Forbidden: External weather transfer is disabled in this preview pending separate operator approval");
+    }
+    fetcher = fetch;
+  }
+  for (const [key, entry] of cache) if (entry.until <= now) cache.delete(key);
   const cached = cache.get(postcode);
   if (cached && cached.until > now) return cached.value;
   const lookup = await getJson("https://api.postcodes.io/postcodes/" + encodeURIComponent(postcode), fetcher);
