@@ -59,3 +59,24 @@ Use the latest successful **main** workflow run, not a branch preview. Record co
 - [ ] Controlled synthetic pilot signed off before production readiness is considered.
 
 A private Codespace preview is not a production deployment. Keep the preview port private. See [private preview](PRIVATE-BROWSER-PREVIEW.md) and [owner preview gate](OWNER-PREVIEW-RELEASE-GATE.md).
+
+## 26 December integration and owner-pilot freeze
+
+Verified main `605a1189730ff2d1d024450042d2b43389486b42`: full GitHub CI [51930326377](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51930326377) passed. Local combined validation matched all 251 tracked blobs and passed 283 tests, all nine Chromium browser suites, build, typecheck, dev proxy, all three PDF checks and npm audit (zero findings at that run). This is a regression baseline, not formal acceptance.
+
+- A01/A02/A05: #240 and #248 added captured preliminary evidence and explicit draft-only geographic footprint takeoff. Preliminary quantities cannot compete for lowest-price indicators or receive quotation approval; an independent measurement benchmark and permitted imagery remain necessary.
+- A06: #241 and #243 address relevant-interval reconciliation and simultaneous online check-ins; actual-device permissions, retention, lawful processing and field acceptance remain outstanding.
+- A08: #244 and #247 connect synthetic reservations with mock document previews. No real provider or paid activation.
+- A10: #239 and #245 harden private preview and archive path/type checks. Actual deployment access controls, tracked-content inspection and operational privacy review remain outstanding.
+- A11: #242 and #246 automate a generated-fixture recovery preflight and twelve-check rehearsal. Actual protected storage, key custody, retention, recovery objectives and owner recovery acceptance are still unverified.
+- A12: `tests/mobile-engine-smoke.mjs` adds a WebKit iPhone-profile browser compatibility gate in CI, including touch route selection, loading all 14 workspaces, sign-in/out and saved project reload. Chromium diagnostic runs are not WebKit passes; neither engine emulation is a physical iPhone test. The result must be observed in CI before claiming it.
+
+### Pilot sequencing
+
+1. Use a successful latest-main artifact, not a stale download. Record commit, workflow run, physical device/OS/browser and tester.
+2. Use fictional project data only. Establish a local Windows account, confirm no database reset, and test the owner journey.
+3. Use an explicitly private HTTPS preview for iPhone testing. Confirm port visibility before signing in. Test camera and location allow/deny, offline queue and corrections with fictional worker records.
+4. Record independent measurement and commercial reconciliation, document review, engineering/QA/handover, role isolation and recovery evidence against A01–A12. A failed or untested item remains open.
+5. Obtain independent and owner sign-off before a controlled pilot. Real data, public access, paid AI and production deployment stay blocked pending separate operational approval.
+
+No formal acceptance row is closed by the automated checks above. Feature freeze: fix demonstrated gaps rather than add scope.
