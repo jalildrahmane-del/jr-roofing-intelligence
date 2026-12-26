@@ -1,7 +1,8 @@
 import { chromium, webkit, devices } from "playwright";
 import assert from "node:assert/strict";
 import { Store } from "../server/store.ts";
-import { createApp } from "../server/index.ts";
+import { createApp, saveRecord } from "../server/index.ts";
+import { roofData } from "./tender-fixture.ts";
 import { routes, titles } from "../src/model.ts";
 
 // Default is actual Playwright WebKit. Chromium is an explicit local
@@ -11,6 +12,14 @@ assert.ok(["webkit", "chromium"].includes(engine), "Unknown browser engine");
 const store = new Store(":memory:");
 const manager = { id: store.addUser("fixture-manager", "synthetic-preview-password", "manager"), name: "fixture-manager", role: "manager", company: "Synthetic" };
 const project = store.project(manager, { name: "Fictional mobile acceptance", area: 96 });
+const roof = saveRecord(store, manager, project.id, "roof", {
+  ...roofData, name: "Fictional touch test roof",
+  geographicOutline: JSON.stringify({
+    type: "Polygon",
+    coordinates: [[[-0.4, 51.8], [-0.399, 51.8], [-0.399, 51.801], [-0.4, 51.801], [-0.4, 51.8]]],
+  }),
+});
+assert.ok(roof.data.geographicOutline, "Synthetic outline must be saved before the browser test");
 const server = createApp(store);
 let browser;
 try {
@@ -51,6 +60,29 @@ try {
     assert.equal(new URL(page.url()).hash, "#" + route);
     await fit(route);
   }
+  await nav.getByRole("link", { name: titles.survey, exact: true }).tap();
+  await page.getByRole("button", { name: /^Fictional touch test roof ·/ }).tap();
+  await page.locator(".roof-plan-drawing").getByText("Preview georeferenced roof outline", { exact: true }).tap();
+  const map = page.getByRole("group", { name: "Imported roof outline in longitude and latitude", exact: true });
+  const polygon = map.locator("polygon");
+  const before = await polygon.getAttribute("points");
+  assert.equal(before.split(" ").length, 4);
+  await page.getByRole("button", { name: "Insert corner on map after selected", exact: true }).tap();
+  await map.scrollIntoViewIfNeeded();
+  const target = await map.evaluate(svg => {
+    const [[ax, ay], [bx, by]] = svg.querySelector("polygon").getAttribute("points").split(" ").map(pair => pair.split(",").map(Number));
+    const { x, y } = new DOMPoint((ax + bx) / 2, (ay + by) / 2 - 5).matrixTransform(svg.getScreenCTM());
+    return { x, y };
+  });
+  await page.touchscreen.tap(target.x, target.y);
+  const confirm = page.getByRole("button", { name: "Confirm touch placement", exact: true });
+  await confirm.waitFor();
+  assert.equal(await polygon.getAttribute("points"), before, "Touch staging must leave geometry unchanged");
+  await confirm.tap();
+  assert.equal((await polygon.getAttribute("points")).split(" ").length, 5, "Confirmation must insert one corner");
+  await page.getByRole("button", { name: "Undo geographic edit", exact: true }).tap();
+  assert.equal(await polygon.getAttribute("points"), before, "Undo must restore the original outline");
+  await fit("survey after touch edit and undo");
   await nav.getByRole("link", { name: titles.projects, exact: true }).tap();
   await page.getByRole("heading", { name: "Fictional mobile acceptance — saved project details" }).waitFor();
   await page.reload();
@@ -62,7 +94,7 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   assert.equal(await nav.count(), 0, "Authenticated workspace must not remain after sign-out");
   assert.deepEqual(errors, [], "Uncaught page errors");
-  console.log(`PASS: ${engine} iPhone viewport/touch emulation — 14 routes, sign-in/out, protected route, saved project reload, zero page errors. Physical iPhone acceptance remains required.`);
+  console.log(`PASS: ${engine} iPhone viewport/touch emulation — 14 routes, sign-in/out, protected route, saved project reload, aerial touch staging/confirmation/undo, zero page errors. Physical iPhone acceptance remains required.`);
 } finally {
   try { await browser?.close(); }
   finally {
