@@ -612,6 +612,24 @@ export function workforceCommand(
           )
         )
           throw Error("Invalid, expired or already used supervisor QR");
+        // Online check-in is exclusive across this worker's raw attendance
+        // sequences. Pending reviews (and rejected events in an unclosed
+        // sequence) cannot turn an open shift into a checkout. The surrounding
+        // BEGIN IMMEDIATE transaction makes the check and append atomic, and
+        // a rejected check-in never consumes its valid supervisor QR.
+        if (d.event === "in" && store.db.prepare(`
+          SELECT 1 FROM records AS latest
+          WHERE latest.seq IN (
+            SELECT MAX(seq) FROM records
+            WHERE pid <> ? AND kind = 'workforce.event'
+              AND json_extract(data, '$.workerId') = ?
+            GROUP BY pid
+          )
+          AND json_extract(latest.data, '$.event') IN ('in', 'break-start', 'break-end')
+          LIMIT 1
+        `).get(pid, user.id)) {
+          throw Error("An earlier attendance sequence is still open. Complete it or ask your supervisor to resolve it before checking in.");
+        }
         store.db
           .prepare("INSERT INTO workforce_qr_redemptions VALUES(?,?,?,?)")
           .run(hash, pid, user.id, new Date().toISOString());
