@@ -58,3 +58,52 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  windows-owner-compatibility:
+    if: ${{ github.event_name != 'pull_request' || (!github.event.repository.private && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Package and build on Windows
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # This is an ephemeral runner's local branch, never a remote update.
+          git switch -C main
+          if ($LASTEXITCODE -ne 0) { throw 'Local test checkout failed.' }
+          $sha = (git rev-parse --short HEAD).Trim()
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-owner-preview.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Windows package script failed.' }
+          $archive = Join-Path (Get-Location) "JR-Roofing-Owner-Preview-$sha.zip"
+          $target = Join-Path $env:RUNNER_TEMP "JR Owner Preview $sha"
+          if (Test-Path $target) { throw 'Unexpected existing extraction.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $target
+          Set-Location -LiteralPath $target
+          if (-not (Test-Path 'OWNER-PREVIEW-WINDOWS.cmd') -or -not (Test-Path 'package-lock.json')) { throw 'Incomplete preview archive.' }
+          npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { throw 'Locked install failed.' }
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
+          node --test tests/owner-preview-account.test.ts tests/owner-preview-launcher.test.ts tests/preview-archive-policy.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Windows account/launcher/archive tests failed.' }
+          $env:JR_DB = Join-Path $env:RUNNER_TEMP ("jr-owner-smoke-" + [guid]::NewGuid() + ".sqlite")
+          node scripts/check-owner-account.ts
+          if ($LASTEXITCODE -ne 1) { throw 'Missing database check did not require setup.' }
+          if (Test-Path $env:JR_DB) { throw 'Read-only check created a database.' }
+          try {
+            # Generated fictional password passed only through stdin, never CLI/logs.
+            [guid]::NewGuid().ToString('N') | node scripts/create-user.ts owner manager
+            if ($LASTEXITCODE -ne 0) { throw 'Synthetic account setup failed.' }
+            node scripts/check-owner-account.ts
+            if ($LASTEXITCODE -ne 0) { throw 'Manager account was not recognised.' }
+          } finally {
+            Remove-Item -LiteralPath $env:JR_DB -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath ($env:JR_DB + '-wal') -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath ($env:JR_DB + '-shm') -Force -ErrorAction SilentlyContinue
+          }
+          Write-Host 'PASS: Windows source packaging, extraction with spaces, locked build and synthetic owner account setup. Physical interactive acceptance still required.'

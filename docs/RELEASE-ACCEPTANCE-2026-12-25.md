@@ -80,3 +80,5 @@ Verified main `605a1189730ff2d1d024450042d2b43389486b42`: full GitHub CI [519303
 5. Obtain independent and owner sign-off before a controlled pilot. Real data, public access, paid AI and production deployment stay blocked pending separate operational approval.
 
 No formal acceptance row is closed by the automated checks above. Feature freeze: fix demonstrated gaps rather than add scope.
+
+Windows CI compatibility gate: the Windows runner packages the tracked source using the actual PowerShell script, extracts to a path containing spaces, installs locked dependencies, builds and runs account/archive/launcher checks. It also creates a disposable synthetic manager using stdin, checks the read-only account detection and cleans the fixture. The test does not drive the interactive secure prompt, open the user's browser or test their actual Windows device. Record the Windows job result before claiming this gate passed; physical acceptance stays open.
