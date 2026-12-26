@@ -6,6 +6,9 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "Git is requir
 $branch = (& git branch --show-current).Trim()
 if ($branch -ne "main") { throw "Preview releases must be packaged from verified main, not $branch" }
 if ((& git status --porcelain).Length -gt 0) { throw "Uncommitted changes detected. Packaging cancelled." }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 24+ is required for archive preflight." }
+& node scripts/preview-archive-policy.ts
+if ($LASTEXITCODE -ne 0) { throw "Preview archive path/type preflight failed." }
 $sha = (& git rev-parse --short HEAD).Trim()
 $target = Join-Path (Get-Location) "JR-Roofing-Owner-Preview-$sha.zip"
 if (Test-Path $target) { throw "Archive already exists: $target" }
