@@ -217,6 +217,12 @@ test("cross-project overlaps withhold only conflicting reviewed shifts until cor
     const matchRequest = { planRevisionId: plan.id, inputFingerprint: candidate.inputFingerprint, decision: "confirmed", attest: true, reason: "Synthetic confirmation" };
     cmd(supervisor, "match", matchRequest);
     assert.equal(workforceState(store, supervisor, pid).comparison.rows[0].matchStatus, "Confirmed");
+    // Other-project activity with no verified gross overlap cannot invalidate
+    // the approved shift or expose a changed fingerprint to its supervisor.
+    const unrelatedShift = recordShift(otherCmd, otherSupervisor, "06", "08");
+    const afterUnrelated = workforceState(store, supervisor, pid).comparison.rows[0];
+    assert.equal(afterUnrelated.matchStatus, "Confirmed");
+    assert.equal(afterUnrelated.inputFingerprint, candidate.inputFingerprint);
     // Even a gross-interval overlap confined to an unpaid break is quarantined.
     const overlappingShift = recordShift(otherCmd, otherSupervisor, "12", "16");
 
@@ -233,8 +239,8 @@ test("cross-project overlaps withhold only conflicting reviewed shifts until cor
     assert.ok(!JSON.stringify(scoped).includes(otherPid));
     assert.ok(!JSON.stringify(scoped).includes(overlappingShift[0]));
     assert.throws(() => workforceState(store, supervisor, otherPid), /Forbidden/);
-    assert.equal(workforceState(store, otherSupervisor, otherPid).report[0].verifiedHours, 0);
-    assert.equal(workforceState(store, otherSupervisor, otherPid).report[0].amount, 0);
+    assert.equal(workforceState(store, otherSupervisor, otherPid).report[0].verifiedHours, 2);
+    assert.equal(workforceState(store, otherSupervisor, otherPid).report[0].amount, 40);
 
     const reconciliation = cmd(manager, "reconcile", { workerId: worker.id, claimedAmount: 120, note: "Synthetic claim" });
     assert.equal(reconciliation.data.report.verifiedHours, 2);
@@ -247,7 +253,7 @@ test("cross-project overlaps withhold only conflicting reviewed shifts until cor
       correctedAt: stamp("13"),
     });
     assert.equal(workforceState(store, supervisor, pid).report[0].verifiedHours, 5);
-    assert.equal(workforceState(store, otherSupervisor, otherPid).report[0].verifiedHours, 3);
+    assert.equal(workforceState(store, otherSupervisor, otherPid).report[0].verifiedHours, 5);
     assert.deepEqual(workforceState(store, supervisor, pid).report[0].exceptions, []);
     // The original local shift and its review IDs have not changed. The
     // intervening cross-project evidence must nevertheless invalidate the
@@ -264,8 +270,64 @@ test("cross-project overlaps withhold only conflicting reviewed shifts until cor
       reason:"Fresh review after corrected overlap",
     });
     assert.equal(workforceState(store, supervisor, pid).comparison.rows[0].matchStatus, "Confirmed");
+    // A subsequent unrelated verified shift and unrelated re-review must not
+    // invalidate that fresh confirmation, either.
+    recordShift(otherCmd, otherSupervisor, "18", "20");
+    otherCmd(otherSupervisor, "review", {
+      eventId: unrelatedShift[1], decision: "accepted",
+      reason: "Independent corroboration of unrelated early shift", correctedAt: stamp("08"),
+    });
+    const afterLater = workforceState(store, supervisor, pid).comparison.rows[0];
+    assert.equal(afterLater.matchStatus, "Confirmed");
+    assert.equal(afterLater.inputFingerprint, recovered.inputFingerprint);
+    // A genuinely conflicting correction must invalidate the confirmation even
+    // when the original evidence is subsequently restored to its old time.
+    otherCmd(otherSupervisor, "review", {
+      eventId: overlappingShift[0], decision: "accepted",
+      reason: "Conflict found during correction", correctedAt: stamp("12"),
+    });
+    assert.equal(workforceState(store, supervisor, pid).comparison.rows[0].matchStatus, "Stale — recheck required");
+    otherCmd(otherSupervisor, "review", {
+      eventId: overlappingShift[0], decision: "accepted",
+      reason: "Conflict corrected independently", correctedAt: stamp("13"),
+    });
+    const resolvedAgain = workforceState(store, supervisor, pid).comparison.rows[0];
+    assert.equal(resolvedAgain.matchStatus, "Stale — recheck required");
+    assert.notEqual(resolvedAgain.inputFingerprint, recovered.inputFingerprint);
+    assert.ok(!JSON.stringify(workforceState(store, supervisor, pid)).includes(otherPid));
+
+    // A correction on an earlier event can make a later conflicting shift
+    // invalid under the chronology rules without changing the later shift's
+    // own review IDs. Re-entering and leaving that historical state must
+    // still invalidate any confirmation recorded in-between.
+    otherCmd(otherSupervisor, "review", {
+      eventId: overlappingShift[0], decision: "accepted",
+      reason: "Overlapping interval restored by audit", correctedAt: stamp("12"),
+    });
+    const earlierCorrection = (hour: string) => otherCmd(otherSupervisor, "review", {
+      eventId: unrelatedShift[0], decision: "accepted",
+      reason: "Independent chronology correction", correctedAt: stamp(hour),
+    });
+    earlierCorrection("14");
+    const chronologyRecovered = workforceState(store, supervisor, pid).comparison.rows[0];
+    assert.ok(chronologyRecovered.actual);
+    assert.ok(chronologyRecovered.latestMatch, "Previous match must exist before re-confirmation");
+    cmd(supervisor, "match", {
+      ...matchRequest, inputFingerprint: chronologyRecovered.inputFingerprint,
+      previousMatchId: chronologyRecovered.latestMatch.id,
+      reason: "Fresh synthetic confirmation after chronology correction",
+    });
+    assert.equal(workforceState(store, supervisor, pid).comparison.rows[0].matchStatus, "Confirmed");
+    earlierCorrection("06");
+    assert.equal(workforceState(store, supervisor, pid).comparison.rows[0].actual, null);
+    earlierCorrection("14");
+    const chronologyResolvedAgain = workforceState(store, supervisor, pid).comparison.rows[0];
+    assert.ok(chronologyResolvedAgain.actual);
+    assert.equal(chronologyResolvedAgain.matchStatus, "Stale — recheck required");
+    assert.notEqual(chronologyResolvedAgain.inputFingerprint, chronologyRecovered.inputFingerprint);
+
     const history = workforceState(store, manager, otherPid).records;
-    assert.equal(history.filter(record => record.kind === "workforce.review" && record.data.eventId === overlappingShift[0]).length, 2);
+    assert.equal(history.filter(record => record.kind === "workforce.review" && record.data.eventId === overlappingShift[0]).length, 5);
     assert.equal(workforceState(store, manager, pid).records.find(record => record.id === reconciliation.id)?.data.report.verifiedHours, 2);
   } finally {
     store.close();
