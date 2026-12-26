@@ -1,12 +1,14 @@
 /**
  * Offline synthetic preview contract for future AI document drafting.
- * No HTTP route, network adapter, persistent write or paid API invocation is defined here.
+ * No HTTP route, network adapter or paid API invocation is defined here.
+ * The budgeted mock journals synthetic reservations only; it never saves a document.
  * Do not connect to a production provider without separate owner/security approval.
  */
 import { createHash } from "node:crypto";
 import { type RecordItem, type User, text } from "../src/model.ts";
 import { documentSourceText } from "../src/document-source.ts";
 import type { Store } from "./store.ts";
+import { reserveSyntheticBudget, transitionSyntheticBudget, type SyntheticBudgetSettings } from "./document-ai-budget.ts";
 
 const TYPES = ["RAMS", "CPP", "survey", "specification"] as const;
 type DocumentType = typeof TYPES[number];
@@ -35,6 +37,8 @@ const digest = (source: RecordItem) =>
 function prepare(store: Store, user: User, pid: string, input: unknown): Prepared {
   if (!["manager", "supervisor", "engineer"].includes(user.role))
     throw Error("Forbidden: document author access required");
+  if (store.db.prepare("SELECT role FROM users WHERE id=?").get(user.id)?.role !== user.role)
+    throw Error("Forbidden: authenticated document author required");
   store.requireProject(user, pid, true);
   const data = object(input, "Synthetic preview");
   if (!TYPES.includes(data.type as DocumentType)) throw Error("Unsupported document type");
@@ -88,14 +92,23 @@ function validateResponse(value: unknown, sources: Prepared["sources"]) {
   return { proposals, limitations, citations };
 }
 
-/** Internal test-only entry point; feature gate defaults off. No model claim becomes an approved fact. */
+/** Unit-level preview contract only; feature gate defaults off. The integrated mock uses the budgeted entry point below. */
 export async function previewSyntheticDocument(
   store: Store, user: User, pid: string, input: unknown,
   settings: { allowSyntheticMock?: boolean } = {}, adapter?: SyntheticAdapter,
 ) {
   if (settings.allowSyntheticMock !== true || typeof adapter !== "function")
     throw Error("Synthetic AI preview disabled; no adapter called");
-  const prepared = prepare(store, user, pid, input);
+  return executePrepared(store, user, pid, input, prepare(store, user, pid, input), adapter);
+}
+
+function assertCurrent(store: Store, user: User, pid: string, input: unknown, prepared: Prepared) {
+  const current = prepare(store, user, pid, input);
+  if (JSON.stringify(current) !== JSON.stringify(prepared))
+    throw Error("Source selection changed; a new preview is required");
+}
+
+async function executePrepared(store: Store, user: User, pid: string, input: unknown, prepared: Prepared, adapter: SyntheticAdapter) {
   const request: SyntheticRequest = Object.freeze({
     type: prepared.type, title: prepared.title,
     sources: Object.freeze(prepared.sources.map((s, i) =>
@@ -107,7 +120,12 @@ export async function previewSyntheticDocument(
   let output: unknown;
   try {
     output = await Promise.race([
-      Promise.resolve().then(() => adapter(request, controller.signal)),
+      Promise.resolve().then(() => {
+        // Recheck immediately before invoking the mock, including a revocation
+        // between reservation and this asynchronous dispatch callback.
+        assertCurrent(store, user, pid, input, prepared);
+        return adapter(request, controller.signal);
+      }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           controller.abort();
@@ -124,9 +142,7 @@ export async function previewSyntheticDocument(
   const validated = validateResponse(output, prepared.sources);
   // Do not hold a database transaction over an asynchronous provider operation.
   // Re-check the grant and the exact source fingerprints before returning.
-  const current = prepare(store, user, pid, input);
-  if (JSON.stringify(current) !== JSON.stringify(prepared))
-    throw Error("Source selection changed; a new preview is required");
+  assertCurrent(store, user, pid, input, prepared);
   return {
     type: prepared.type, title: prepared.title,
     origin: "Synthetic mock preview; not AI-generated",
@@ -137,4 +153,69 @@ export async function previewSyntheticDocument(
     ...validated,
     factNotice: "Source excerpts are traceable statements, not independently verified site facts; proposals are unverified and cannot authorise work.",
   };
+}
+
+export type SyntheticBudgetPreviewSettings = {
+  allowSyntheticMock: true;
+  budget: SyntheticBudgetSettings;
+  // Fixed fictional charge supplied by trusted internal test setup, not the
+  // input, mock response or real token/provider usage.
+  mockCostMicroGbp: number;
+};
+
+/**
+ * Internal synthetic integration. No HTTP route, credentials or network provider.
+ * The preview is never cached or saved. Even a completed key cannot dispatch
+ * again. A lost response may require reconciliation rather than a retry.
+ */
+export async function previewBudgetedSyntheticDocument(
+  store: Store, user: User, pid: string, input: unknown, idempotencyKey: string,
+  settings?: SyntheticBudgetPreviewSettings, adapter?: SyntheticAdapter,
+) {
+  if (settings?.allowSyntheticMock !== true || settings.budget?.syntheticOnly !== true || typeof adapter !== "function")
+    throw Error("Budgeted synthetic AI preview disabled; no adapter called");
+  // Validate the current exact source selection before any reservation. The
+  // fingerprint is derived solely from server-canonical verified data.
+  const prepared = prepare(store, user, pid, input);
+  const fingerprint = createHash("sha256").update(JSON.stringify(["synthetic-preview-v1", prepared])).digest("hex");
+  const budget = { ...settings.budget }, cost = settings.mockCostMicroGbp;
+  const reservation = reserveSyntheticBudget(store, user, pid, {
+    idempotencyKey, requestFingerprint: fingerprint, reservedMicroGbp: cost,
+  }, budget);
+  if (!reservation.created)
+    throw Error("Synthetic request key already used; no repeated preview or dispatch");
+
+  // Only the holder of the newly created reservation can attempt this
+  // transition. If it fails, retain the reservation for reconciliation.
+  const submitted = transitionSyntheticBudget(store, user, pid, idempotencyKey, "submit", budget);
+  if (!submitted.dispatchMock)
+    throw Error("Synthetic dispatch is unavailable; no adapter called");
+  let settled = false;
+  try {
+    const preview = await executePrepared(store, user, pid, input, prepared, adapter);
+    // A valid mock response counts the full fixed synthetic amount, never a
+    // claim of actual spend. Failure or indeterminate response retains the hold.
+    try {
+      const result = transitionSyntheticBudget(store, user, pid, idempotencyKey, "settle", budget, cost);
+      if (result.status !== "settled" || !result.changed)
+        throw Error("Settlement already resolved");
+      settled = true;
+    } catch {
+      throw Error("Synthetic budget settlement unavailable; no preview returned");
+    }
+    assertCurrent(store, user, pid, input, prepared);
+    return { ...preview, syntheticBudget: {
+      reservationId: reservation.reservationId, status: "settled" as const,
+      simulatedMicroGbp: cost, syntheticOnly: true as const,
+    } };
+  } catch (error) {
+    if (!settled) {
+      // A revoked grant/audit failure may prevent this transition. Submitted
+      // already conservatively holds the entire amount, so never release it
+      // or try to dispatch again; a manager may reconcile separately.
+      try { transitionSyntheticBudget(store, user, pid, idempotencyKey, "mark-uncertain", budget); }
+      catch { /* retain the existing journal state */ }
+    }
+    throw error;
+  }
 }
