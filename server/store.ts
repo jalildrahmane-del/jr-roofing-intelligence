@@ -222,6 +222,8 @@ export class Store {
   ): RecordItem {
     const write = () => {
       if (kind === "project.access" && user.role !== "manager") throw Error("Forbidden: manager required");
+      if (kind === "intelligence.draft" && data.syntheticRehearsal === true && this.db.location("main") !== null)
+        throw Error("Synthetic rehearsal drafts cannot be stored in a file-backed database");
       if (!kind.startsWith("workforce.")) this.requireProject(user,pid,true);
       const r = {
         id: randomUUID(),

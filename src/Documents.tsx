@@ -121,9 +121,9 @@ export function Documents({ pid }: { pid: string }) {
                   {r.data.title} · revision {r.data.version}
                 </h3>
                 <p>{r.status}</p>
-                {state.canWrite&&r.status!=="Superseded"&&<button type="button" className="quiet" onClick={()=>setEditing(r)}>Revise document</button>}
+                {state.canWrite&&r.data.syntheticRehearsal!==true&&r.status!=="Superseded"&&<button type="button" className="quiet" onClick={()=>setEditing(r)}>Revise document</button>}
 
-                <p>
+                {r.data.syntheticRehearsal!==true&&<p>
                   <a
                     href={
                       "/api/document-pdf?pid=" +
@@ -134,7 +134,7 @@ export function Documents({ pid }: { pid: string }) {
                   >
                     Download review PDF
                   </a>
-                </p>
+                </p>}
                 <details>
                   <summary>Read draft and source evidence</summary>
                   <p style={{whiteSpace:"pre-wrap"}}>{r.data.proposals}</p>
