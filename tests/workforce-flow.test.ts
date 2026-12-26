@@ -362,6 +362,30 @@ test("reconciliation deducts breaks and excludes incomplete or rejected sequence
   records.pop();
   assert.equal(attendanceReport(records)[0].verifiedHours, 0);
 });
+test("progress records reject impossible work dates before weekly reporting", () => {
+  const { store, worker, pid, cmd } = setup();
+  try {
+    const progress = {
+      quantity: 12, unit: "m²", description: "Synthetic roof progress",
+      evidence: "SYNTHETIC-TEST",
+    };
+    for (const day of ["2026-02-29", "2026-02-30", "2026-04-31", "2026-13-01"]) {
+      assert.throws(() => cmd(worker, "progress", { ...progress, day }), /Invalid work date/);
+    }
+    const before = workforceState(store, worker, pid);
+    assert.equal(before.records.filter(r => r.kind === "workforce.progress").length, 0);
+    assert.deepEqual(before.weekly, []);
+    const record = cmd(worker, "progress", { ...progress, day: "2024-02-29" });
+    const state = workforceState(store, worker, pid);
+    assert.equal(record.data.day, "2024-02-29");
+    assert.equal(state.weekly.length, 1);
+    assert.equal(state.weekly[0].week, "2024-02-26");
+    assert.equal(state.weekly[0].quantity, 12);
+  } finally {
+    store.close();
+  }
+});
+
 test("workforce HTTP rejects anonymous, unallocated and malformed requests", async () => {
   const { store, manager, pid } = setup();
   const server = createApp(store);

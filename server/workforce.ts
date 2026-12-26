@@ -863,9 +863,7 @@ export function workforceCommand(
       const workerId = user.role === "worker" ? user.id : d.workerId;
       allocated(workerId);
       if (user.role !== "worker") supervisor();
-      const day = text(d.day, "Work date", 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)))
-        throw Error("Invalid work date");
+      const day = validWorkforceDate(d.day, "Work date");
       return append("progress", {
         workerId,
         day,
