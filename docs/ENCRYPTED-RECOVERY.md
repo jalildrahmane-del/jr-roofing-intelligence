@@ -87,3 +87,41 @@ volumes, restore drill (SQLite/evidence integrity and session revocation), and
 Windows ACL evidence are separate gates. The JSON report always marks
 real-person use and production blocked, and cannot change that state. It does
 not enable a paid service, network access, automatic retention or deployment.
+
+## Self-contained synthetic recovery rehearsal
+
+The separate opt-in rehearsal generates **all** test data (accounts, projects,
+a restricted project, preliminary record, random attachment bytes and a random
+one-use key) in a newly created private child directory. It does not accept an
+existing database, backup, key, restore destination or any real information.
+Choose an existing dedicated private directory on the intended test volume,
+under your sole control. Its ancestors must also be trusted; do not allow
+concurrent filesystem changes. On POSIX its group/other permission bits must
+be zero and it must be owned by the current user. Windows requires an
+independently restricted ACL; this script does not verify it.
+
+```sh
+export JR_RECOVERY_DRILL_DIR=/private/operator-controlled-synthetic-staging
+node scripts/synthetic-recovery-drill.ts --synthetic-only
+```
+
+The fixed-code JSON result reports 12 checks, including fixture creation, whole
+archive authentication, wrong-key and tampering rejection without publication,
+create-only restoration (including a no-overwrite challenge), recovered
+attachment and audit/data integrity, copied-session revocation and fresh
+login, preservation of project permissions, non-modification of source project
+and sessions, and cleanup of the generated child directory. It does not
+print credentials, private paths, attachment contents or OS error messages.
+Exit code 0 means every synthetic drill check passed; exit code 1 means the
+drill was blocked. A failed or interrupted run can leave synthetic staging
+behind; review the selected parent directory. Cleanup is ordinary removal,
+not secure erasure.
+
+Record the date, Git commit, platform and JSON result in an approved private
+operational log if using it for rehearsals. A pass demonstrates a small
+generated fixture on that test filesystem; it is **not** proof of actual
+backup recoverability, real-data restore, key custody/rotation, retention,
+encrypted-volume protection, Windows ACLs, scale, recovery time objectives, or
+owner/production acceptance. Those gates remain independently unverified and
+real use always blocked. Do not run with production data or any live database
+path; this does not enable an automatic recovery schedule or deployment.
