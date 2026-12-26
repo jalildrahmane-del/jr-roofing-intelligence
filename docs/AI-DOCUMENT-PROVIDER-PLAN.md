@@ -94,3 +94,35 @@ revocation. An overrun is recorded, then freezes new reservations and mock
 dispatches. Actual provider billing reconciliation, trusted token estimators,
 pricing/version configuration, verified live usage, recovery of overruns,
 operational oversight, and owner-approved live activation remain absent.
+
+## Integrated budgeted synthetic preview readiness increment
+
+The disconnected internal `previewBudgetedSyntheticDocument` composes the
+exact-source mock preview with the synthetic reservation journal. Both gates are
+required; the original unbudgeted preview remains a unit-level mock contract only.
+Current authenticated author role, project edit access, current exact excerpts
+and source hashes are checked before any reservation. A versioned SHA-256
+fingerprint is computed from server-canonical prepared data; a matching key is
+never dispatched twice, even after restart or settlement. A changed request,
+insufficient capacity or a reused key fails closed. The mock is called only
+after the newly created reservation transitions to submitted in the journal.
+The prepared source selection and grant are checked immediately before the
+asynchronous mock and again after response, including before returning a result.
+
+Trusted test setup selects a fixed fictional integer micro-GBP charge. A
+successful and validated response settles that full synthetic amount, independent
+of mock output; it cannot claim real usage, spend or provider billing. No output,
+source text or raw idempotency key is saved in the journal. A failed, timed-out,
+invalid or stale response retains the full hold as uncertain. If revocation, an
+audit failure or a process loss prevents the uncertain transition, the submitted
+hold remains. Failed reservation/dispatch/settlement must not return a preview;
+reconciliation uses the existing manager journal mechanism, with no automatic
+redispatch. Only a successful verified settlement returns a fictional budget
+receipt alongside the unsaved, independently reviewable mock proposal.
+
+This adds no HTTP/UI route, real adapter, model or provider configuration, paid
+calls, API credentials, live billing reconciliation, actual pricing or token
+estimation, automatic permission grant, document persistence or approval. Before
+live use, final grant/source verification and persistent draft append must be
+bound transactionally, and live provider usage/retention, reconciliation,
+owner authorization and privacy/staging acceptance remain separate gates.
