@@ -27,11 +27,15 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install browser dependencies
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: Install PDF inspection tools
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Run full test suite
         run: npm run validate
+      - name: WebKit mobile compatibility smoke
+        env:
+          JR_SMOKE_ENGINE: webkit
+        run: node tests/mobile-engine-smoke.mjs
       - name: Check tracked preview archive paths and types
         run: node scripts/preview-archive-policy.ts
       - name: Package verified Windows owner preview
