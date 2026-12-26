@@ -16,7 +16,7 @@ On a Windows laptop with Node.js 24+, obtain the source of main and double-click
 
 ## Packaging a private ZIP
 
-On a checked-out clean main branch, run `powershell -NoProfile -File scripts/package-owner-preview.ps1` to produce `JR-Roofing-Owner-Preview-<commit>.zip`. The script uses Git's tracked files only and refuses an existing output archive. This is a **source-based Windows preview**, not a precompiled installer: the recipient needs Node.js 24+ and internet access for the first `npm ci`. Do not send the archive before manual verification, and inspect tracked files for secrets before distribution.
+On a checked-out clean main branch, run `powershell -NoProfile -File scripts/package-owner-preview.ps1` to produce `JR-Roofing-Owner-Preview-<commit>.zip`. The script uses Git's tracked files only and refuses an existing output archive. This is a **source-based Windows preview**, not a precompiled installer: the recipient needs Node.js 24+ and internet access for the first `npm ci`. Both CI and the local packaging command run the same tracked-tree path/type preflight before creating a ZIP. It rejects common secret/data locations, database and private-key extensions, non-regular tracked entries and unsafe or colliding Windows paths. This is a filename/type safeguard, not content-level secret scanning; manually inspect tracked content and test extraction on the actual Windows device before distribution. Do not send the archive before manual verification.
 
 ## Mandatory no-cost local validation
 On an already available local development machine (do not provision a paid runner or new hosted environment):

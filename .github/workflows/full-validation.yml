@@ -32,6 +32,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Run full test suite
         run: npm run validate
+      - name: Check tracked preview archive paths and types
+        run: node scripts/preview-archive-policy.ts
       - name: Package verified Windows owner preview
         if: github.ref == 'refs/heads/main'
         run: |
