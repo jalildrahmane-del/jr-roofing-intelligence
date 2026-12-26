@@ -311,6 +311,7 @@ test("cross-project overlaps withhold only conflicting reviewed shifts until cor
     earlierCorrection("14");
     const chronologyRecovered = workforceState(store, supervisor, pid).comparison.rows[0];
     assert.ok(chronologyRecovered.actual);
+    assert.ok(chronologyRecovered.latestMatch, "Previous match must exist before re-confirmation");
     cmd(supervisor, "match", {
       ...matchRequest, inputFingerprint: chronologyRecovered.inputFingerprint,
       previousMatchId: chronologyRecovered.latestMatch.id,
