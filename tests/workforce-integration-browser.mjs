@@ -13,8 +13,8 @@ const manager = add("integration-manager", "manager");
 const owner = add("integration-owner", "subcontractor-owner", "Alpha");
 const outsider = add("integration-outsider", "subcontractor-owner", "Beta");
 const worker = add("integration-worker", "worker", "Alpha");
-const pid = store.project(manager, { name: "Synthetic weather roof", address: "President Way, Luton LU2 9NY" }).id;
-const otherPid = store.project(manager, { name: "Private second site", address: "Luton LU1 1AA" }).id;
+const pid = store.project(manager, { name: "Synthetic weather roof", address: "Fictional test roof XY1 2XY" }).id;
+const otherPid = store.project(manager, { name: "Private second site", address: "Fictional other site XY2 3XY" }).id;
 const noPostcodePid = store.project(manager, { name: "Synthetic roof without an address" }).id;
 const key = randomBytes(32);
 const cmd = (action, data) => workforceCommand(store, manager, pid, action, data, key);
@@ -25,7 +25,7 @@ await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
 const weather = {
-  date: "2026-10-31", postcode: "LU29NY", updatedAt: "2026-10-31T08:00:00Z",
+  date: "2026-10-31", postcode: "XY12XY", updatedAt: "2026-10-31T08:00:00Z",
   temperatureMinC: 6, temperatureMaxC: 13, rainMm: 4, rainProbabilityPercent: 75,
   windMaxMph: 19, gustMaxMph: 32,
   advisory: ["Check wind gusts and site-specific limits before roof work."],
@@ -40,10 +40,12 @@ try {
   for (const width of [390, 768, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 850 } });
     const weatherRequests = [];
-    await context.route("**/api/workforce-weather?*", async route => {
-      const target = new URL(route.request().url());
-      weatherRequests.push(target.searchParams.get("pid"));
-      if (target.searchParams.get("pid") !== pid)
+    await context.route("**/api/workforce-weather", async route => {
+      assert.equal(route.request().method(), "POST");
+      const request = route.request().postDataJSON();
+      assert.equal(request.transferAcknowledged, true);
+      weatherRequests.push(request.pid);
+      if (request.pid !== pid)
         return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Forbidden" }) });
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(weather) });
     });
@@ -59,6 +61,9 @@ try {
     }
     await login(manager.name);
     await page.getByRole("heading", { name: "Today's site weather forecast" }).waitFor();
+    await page.getByText(/a request sends the postcode to postcodes.io and its coordinates to Open-Meteo/).waitFor();
+    assert.equal(weatherRequests.length, 0, "Opening the weather panel does not trigger a transfer");
+    await page.getByRole("button", { name: "Load forecast" }).click();
     await page.getByText("32.0 mph").first().waitFor();
     await page.getByText("Check wind gusts and site-specific limits before roof work.").waitFor();
     await page.getByText("Hourly site forecast").click();
@@ -67,10 +72,17 @@ try {
     await activeProject.selectOption(noPostcodePid);
     await page.getByText("Add a UK postcode to this project's address to show the site forecast.").waitFor();
     assert.equal(await page.getByRole("button", { name: "Refresh forecast" }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Load forecast" }).count(), 0);
     assert.equal(await page.getByText("32.0 mph").count(), 0);
     await activeProject.selectOption(pid);
+    await page.getByRole("button", { name: "Load forecast" }).waitFor();
+    assert.equal(weatherRequests.length, 1, "Switching projects does not trigger another transfer");
+    await page.getByRole("button", { name: "Load forecast" }).click();
     await page.getByText("32.0 mph").first().waitFor();
     assert.equal(weatherRequests.includes(noPostcodePid), false, "An address without a postcode cannot request a forecast");
+    await page.getByRole("button", { name: "Refresh forecast" }).click();
+    await page.getByRole("button", { name: "Refresh forecast" }).waitFor();
+    assert.equal(weatherRequests.length, 3, "Refresh is an explicit subsequent request");
     const planner = page.locator(".workforce-shifts");
     await planner.getByRole("heading", { name: "Planned workforce shifts" }).waitFor();
     await planner.getByLabel("Worker", { exact: true }).selectOption(worker.id);

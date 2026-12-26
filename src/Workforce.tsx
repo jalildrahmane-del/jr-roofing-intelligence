@@ -145,29 +145,17 @@ function WorkforceWeather({ pid, project }: { pid: string; project?: Project }) 
   const load = async () => {
     setLoading(true);
     setError("");
-    try { setForecast(await api("workforce-weather?pid=" + encodeURIComponent(pid))); }
+    try { setForecast(await api("workforce-weather", { pid, transferAcknowledged: true })); }
     catch (e) { setForecast(null); setError((e as Error).message); }
     finally { setLoading(false); }
   };
-  useEffect(() => {
-    let active = true;
-    setForecast(null);
-    setError("");
-    if (!postcode) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    api("workforce-weather?pid=" + encodeURIComponent(pid)).then((value: any) => { if (active) setForecast(value); }).catch((e: Error) => { if (active) setError(e.message); }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [pid, postcode]);
   const show = (value: number | null | undefined, unit: string) => value == null ? "Unavailable" : value.toFixed(1) + unit;
   return <section className="workforce-weather" aria-labelledby="workforce-weather-heading">
     <h2 id="workforce-weather-heading">🌦️ Today's site weather forecast</h2>
     <p><strong>{project?.name || "Selected project"}</strong> · {project?.address || "Site address not recorded"}</p>
-    <p>Forecast is based on the project's saved UK postcode, not your phone location.</p>
+    <p>Optional weather lookup uses the project's saved UK postcode, not your phone location. If separately enabled by the operator, a request sends the postcode to postcodes.io and its coordinates to Open-Meteo. By selecting Load or Refresh, you acknowledge this transfer. Use fictional test projects only.</p>
     {postcode ? (
-      <button type="button" disabled={loading} onClick={load}>{loading ? "Checking forecast…" : "Refresh forecast"}</button>
+      <button type="button" disabled={loading} onClick={load}>{loading ? "Checking forecast…" : forecast ? "Refresh forecast" : "Load forecast"}</button>
     ) : <p>Add a UK postcode to this project's address to show the site forecast.</p>}
     {error && <p role="alert">{error}</p>}
     {forecast && <>
@@ -421,7 +409,7 @@ function WorkforceSession({ pid, user, project }: { pid: string; user: User; pro
         event. All attendance needs independent review; no continuous tracking.
       </p>
       {state && <WorkforceActions actions={state.actions || []} checkedAt={state.checkedAt} refresh={refresh} open={openAction}/> }
-      <WorkforceWeather pid={pid} project={project} />
+      <WorkforceWeather key={pid + ":" + (ukPostcode(project?.address || "") || "")} pid={pid} project={project} />
       {error && <p role="alert">{error}</p>}
       {success && <p role="status" className="success">{success}</p>}
       {["manager", "supervisor"].includes(user.role) && (
