@@ -82,3 +82,17 @@ Verified main `605a1189730ff2d1d024450042d2b43389486b42`: full GitHub CI [519303
 No formal acceptance row is closed by the automated checks above. Feature freeze: fix demonstrated gaps rather than add scope.
 
 Windows CI compatibility gate: the Windows runner packages the tracked source using the actual PowerShell script, extracts to a path containing spaces, installs locked dependencies, builds and runs account/archive/launcher checks. It also creates a disposable synthetic manager using stdin, checks the read-only account detection and cleans the fixture. The test does not drive the interactive secure prompt, open the user's browser or test their actual Windows device. Record the Windows job result before claiming this gate passed; physical acceptance stays open.
+
+## 26 December — release freeze evidence
+
+The following checks passed on the merged PR heads. They support synthetic pilot preparation and do not sign off the field checks above.
+
+| Gate | Merged change | Passing GitHub validation | What remains |
+| --- | --- | --- | --- |
+| A12 | [#250](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/250), `43ac184d` | [51965128035](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51965128035) | Owner tests the launcher, interactive account prompt, browser and existing data on physical Windows. Hosted CI is compatibility evidence only. |
+| A02/A05 | [#251](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/251), `1020da77` | [51977028890](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51977028890) | Synthetic geometry, draft-only takeoff, PDF and XLSX now have benchmark coverage. Independently reconcile the pilot's actual measurements and lawful imagery before sign-off. |
+| A07 | [#252](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/252), `99c55bc` | [51977124785](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51977124785) | Invalid workforce calendar dates no longer enter weekly totals. The owner still needs to run the fictional progress and reporting journey. |
+| A08 | [#253](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/253), `4285ebf` | [51977335144](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51977335144) | In-memory adoption rehearsal verifies provenance and blocks issue/export. Human RAMS/CPP review remains a pilot check; live AI stays disabled. |
+| A10 | [#254](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/254), `8d93105` | [51977359986](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51977359986) | Weather transfer is disabled by default and no longer automatic. Keep it off for the pilot unless the owner separately clears privacy and provider terms. |
+
+Use the [combined main validation for `8d93105`](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51978198504) to check integration; individual PR results do not substitute for that run. Record the exact tested main commit and CI link beside each new pilot result, and record whether testing used a hosted runner, browser emulation, or an actual owner device. Leave every untested physical-device and independent sign-off item open.
