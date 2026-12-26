@@ -57,3 +57,33 @@ runbook. The restored SQLite database is intentionally plaintext on that
 protected volume, just like the application database. Windows ACLs, physical
 Windows and iPhone acceptance, key custody, retention and actual disaster
 recovery procedures remain owner/operations responsibilities.
+
+## Synthetic archive preflight (read-only)
+
+After creating a **fictional-data-only** encrypted archive, check its
+authentication in place:
+
+```sh
+export JR_BACKUP_KEY_FILE=/private/keys/jr-backup.key
+export JR_RECOVERY_ARCHIVE_FILE=/private/synthetic-backup.jrenc
+node scripts/recovery-preflight.ts --synthetic-only
+```
+
+The operator's explicit `--synthetic-only` confirmation is required; the
+command cannot independently determine whether an archive contains real data.
+Provide absolute paths to two distinct regular files in a trusted directory
+(control the directory, and do not change its files concurrently). The command
+checks the key's 32-byte size and POSIX owner-only file mode, the archive's
+POSIX owner-only mode and full cryptographic authentication. Windows ACLs are
+not verified by this tool. It reads the key and archive only; it does not open
+a live database, create a plaintext staging file, restore, overwrite, delete,
+or alter any application records. It does not print paths, secrets, or raw OS
+errors. File reads can update normal filesystem access-time metadata.
+
+Exit code 0 means **the synthetic archive authenticated**, not that a release
+or even a complete recovery drill passed. Exit code 1 indicates blocked
+synthetic inspection. Key custody/rotation, retention decision, protected
+volumes, restore drill (SQLite/evidence integrity and session revocation), and
+Windows ACL evidence are separate gates. The JSON report always marks
+real-person use and production blocked, and cannot change that state. It does
+not enable a paid service, network access, automatic retention or deployment.

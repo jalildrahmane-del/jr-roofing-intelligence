@@ -126,6 +126,13 @@ export function encryptedBackupDatabase(source:string,destination:string,key:Key
  });
 }
 
+/** Authenticate an entire encrypted archive without creating a plaintext file.
+ * This does not verify SQLite contents, operational key custody, or a restore drill. */
+export function verifyEncryptedBackupArchive(source:string,key:Key) {
+ validateKey(key);
+ decryptFile(source,null,key);
+}
+
 /** Authenticate a complete archive before validating/restoring SQLite to an entirely new live database. */
 export function restoreEncryptedDatabase(source:string,destination:string,key:Key) {
  validateKey(key);
