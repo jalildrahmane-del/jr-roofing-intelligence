@@ -426,6 +426,8 @@ export function saveTender(
       if (e.data.validUntil < new Date().toISOString().slice(0, 10))
         throw Error("Quotation validity has expired");
       for (const l of e.data.pricing.lines) {
+        if (l.basis === "survey-footprint")
+          throw Error("Preliminary survey footprints are draft-only; independently verify and revise to measured quantities before approval");
         const roof = snap.roofs.find(
             (r: RecordItem) => r.data.entityId === l.roofId,
           ),

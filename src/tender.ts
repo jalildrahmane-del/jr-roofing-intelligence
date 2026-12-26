@@ -1,5 +1,6 @@
 import { positive, text } from "./model.ts";
 import type { RecordItem } from "./model.ts";
+import { geographicArea, parseRoofGeoJson } from "./roof-geojson.ts";
 export const categories = [
   "material",
   "labour",
@@ -13,7 +14,8 @@ export type LineInput = {
   description: string;
   category: CostCategory;
   unit: string;
-  basis: "measured" | "roof-area";
+  basis: "measured" | "roof-area" | "survey-footprint";
+  surveyAdoption?: { roofRevisionId: string; acknowledged: true; note: string };
   roofId: string;
   materialId: string;
   quantity: string | number;
@@ -191,6 +193,15 @@ export function price(
     grossPence: net === null ? null : net + vatPence!,
   };
 }
+/** WGS84 spherical horizontal footprint, rounded to working takeoff precision. No pitch, openings or waste. */
+export function preliminaryFootprint(roof: RecordItem | undefined): number {
+  if (!roof?.data.geographicOutline) throw Error("Save a valid geographic outline before using a preliminary footprint");
+  const area = Math.round(geographicArea(parseRoofGeoJson(JSON.stringify(roof.data.geographicOutline))) * 1000) / 1000;
+  if (!Number.isFinite(area) || area <= 0 || area > 10000000)
+    throw Error("Preliminary footprint exceeds supported quantity range");
+  return area;
+}
+
 export function calculate(
   lines: unknown,
   contingency: unknown,
@@ -210,9 +221,7 @@ export function calculate(
         "cost category",
       ) as CostCategory,
       unit = choice(l.unit, units, "unit"),
-      basis = choice(l.basis, ["measured", "roof-area"], "quantity basis") as
-        | "measured"
-        | "roof-area";
+      basis = choice(l.basis, ["measured", "roof-area", "survey-footprint"], "quantity basis") as LineInput["basis"];
     const roofId = optional(l.roofId, 100),
       materialId = optional(l.materialId, 100),
       roof = roofs.find((r) => r.data.entityId === roofId),
@@ -221,12 +230,19 @@ export function calculate(
     if (materialId && !material) throw Error("Cost line material not found");
     if (material && unit !== material.data.unit)
       throw Error("Line unit must match the selected material");
-    if (basis === "roof-area" && (!roof || unit !== "m²"))
+    if (basis !== "measured" && (!roof || unit !== "m²"))
       throw Error("Roof area takeoff needs a roof and m² unit");
+    let surveyAdoption: LineInput["surveyAdoption"];
+    if (basis === "survey-footprint") {
+      if (l.surveyAdoption?.acknowledged !== true || l.surveyAdoption?.roofRevisionId !== roof!.id)
+        throw Error("Confirm the current roof revision and preliminary footprint for draft use only");
+      surveyAdoption = { roofRevisionId: roof!.id, acknowledged: true,
+        note: text(l.surveyAdoption.note, "Preliminary footprint adoption note", 300) };
+    }
     const raw =
         basis === "roof-area"
           ? roof!.data.area
-          : decimal(l.quantity, "Quantity", 10000000),
+          : basis === "survey-footprint" ? preliminaryFootprint(roof) : decimal(l.quantity, "Quantity", 10000000),
       waste = decimal(l.waste, "Waste", 100, 2);
     if (raw <= 0) throw Error("Quantity must be greater than zero");
     const quantityMilli = quantityWithWaste(raw, waste),
@@ -248,6 +264,7 @@ export function calculate(
       category,
       unit,
       basis,
+      ...(surveyAdoption ? { surveyAdoption } : {}),
       roofId,
       materialId,
       quantity: String(raw),
@@ -272,6 +289,8 @@ export function estimateWarnings(
 ) {
   const warnings: string[] = [];
   for (const line of estimate.data.pricing.lines) {
+    if (line.basis === "survey-footprint")
+      warnings.push("Preliminary geographic footprint — draft only, excluded from lowest-price comparison and quotation approval.");
     if (
       line.roofId &&
       roofs.find((r) => r.data.entityId === line.roofId)?.id !==

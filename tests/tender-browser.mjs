@@ -1808,9 +1808,43 @@ try {
     path: "artifacts/issue-2-estimating-desktop.png",
     fullPage: true,
   });
+  // Explicit draft-only adoption on the same saved geographic roof revision.
+  await page.setViewportSize({width:390,height:900});
+  const preliminary=section("New tender option");
+  await fill(preliminary,{...optionDetails("Option C - draft footprint only"),"Description 1":"Synthetic horizontal quantity"});
+  await choose(preliminary,"Material source 1","Synthetic test roof panel · revision 1");
+  await choose(preliminary,"Roof for cost line 1","Main warehouse");
+  await choose(preliminary,"Quantity basis 1","Preliminary geographic footprint (draft only)");
+  const quantity=preliminary.getByLabel("Quantity 1",{exact:true});
+  assert.ok(await quantity.isDisabled());
+  assert.ok(Number(await quantity.inputValue())>0);
+  assert.notEqual(Number(await quantity.inputValue()),100);
+  await preliminary.getByText(/Quotation approval is blocked/).waitFor();
+  await fill(preliminary,{"Draft footprint adoption reason 1":"Synthetic draft check only"});
+  await preliminary.getByText(/Confirm the current roof revision/).waitFor();
+  const consent=preliminary.getByRole("checkbox",{name:"Confirm preliminary footprint for draft use 1"});
+  await consent.check();
+  await preliminary.getByText(/Takeoff:/).waitFor();
+  await choose(preliminary,"Quantity basis 1","Measured quantity");
+  assert.equal(await quantity.inputValue(),"");
+  await choose(preliminary,"Quantity basis 1","Preliminary geographic footprint (draft only)");
+  assert.equal(await consent.isChecked(),false);
+  await fill(preliminary,{"Draft footprint adoption reason 1":"Synthetic draft check only"});
+  await consent.check();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await preliminary.getByRole("button",{name:"Save tender option"}).click();
+  const preliminaryRow=page.getByRole("row").filter({hasText:"Option C - draft footprint only"});
+  await preliminaryRow.getByText(/excluded from lowest-price comparison/).waitFor();
+  await page.reload();
+  await preliminaryRow.waitFor();
+  const exportPending=page.waitForEvent("download");
+  await preliminaryRow.getByRole("button",{name:"Download Excel working copy"}).click();
+  const draftWorkbook=readFileSync(await (await exportPending).path());
+  assert.ok(draftWorkbook.includes(Buffer.from("Approximate WGS84 horizontal footprint")));
+  assert.ok(draftWorkbook.includes(Buffer.from("Synthetic draft check only")));
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: UI creates project, two roofs, defect, GPS photo, annotation revision, material provenance, sourced category takeoff and two reconciled options; reload persists; draft download and independent approval succeed; desktop/tablet/mobile fit; zero page errors",
+    "PASS: UI creates project, two roofs, defect, GPS photo, annotation revision, material provenance, sourced category takeoff and two reconciled options; reload persists; draft download and independent approval succeed; desktop/tablet/mobile fit; explicit draft-only footprint adoption and export; zero page errors",
   );
 } finally {
   if (browser) await browser.close();
