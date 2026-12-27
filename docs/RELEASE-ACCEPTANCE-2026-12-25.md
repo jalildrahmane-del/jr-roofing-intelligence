@@ -97,4 +97,11 @@ The following checks passed on the merged PR heads. They support synthetic pilot
 
 Use the [combined main validation for `8d93105`](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/51978198504) to check integration; individual PR results do not substitute for that run. Record the exact tested main commit and CI link beside each new pilot result, and record whether testing used a hosted runner, browser emulation, or an actual owner device. Leave every untested physical-device and independent sign-off item open.
 
-A03/A12 WebKit acceptance evidence: the synthetic iPhone-profile run stages a touch corner, checks that tap alone leaves the roof unchanged, confirms one insertion, and undoes it. Only a successful WebKit run establishes engine compatibility; actual owner-device acceptance remains open.
+## 27 December — verified integration and preview distribution
+
+| Gate | Merged change | Passing GitHub validation | What remains |
+| --- | --- | --- | --- |
+| A10/A12 | [#256](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/256), `d039cd1d` | [Main CI 52014975314](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52014975314) | Packaging still runs in CI; preview ZIP upload was removed from the workflows. This does not remove historical artifacts or change repository visibility. Inspect tracked content before distributing any local ZIP. |
+| A03/A12 | [#257](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/257), `b5d372f1` | [PR CI 52021706087](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52021706087) · [Main CI 52022179665](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52022179665) | Hosted WebKit staged, confirmed and undid a synthetic touch edit. Physical iPhone Safari and owner Windows acceptance remain open. |
+
+The integrated run tested `b5d372f15a92909f0b0c5028962249d6166b59ea`. Record physical-device outcomes separately from hosted CI, with the exact tested commit, device, browser and tester. No formal pilot gate is closed by this evidence.
