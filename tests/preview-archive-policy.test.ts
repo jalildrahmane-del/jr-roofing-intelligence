@@ -22,7 +22,7 @@ test("preview archive blocks Windows extraction collisions and unsafe names", ()
   for (const paths of [["Folder/a", "folder/b"], ["readme", "README"], ["foo", "foo/file"], ["café/a", "cafe\u0301/b"]]) {
     assert.throws(() => verifyPreviewTree(tree(...paths.map(p => line(p)))), /PREVIEW_WINDOWS_COLLISION/);
   }
-  for (const path of ["AUX.txt", "sub/NUL", "foo.", "bad:name", "bad\\name", "../oops", "bad\nname"]) {
+  for (const path of ["AUX.txt", "CONIN$", "sub/conout$", "sub/NUL", "foo.", "bad:name", "bad\\name", "../oops", "bad\nname"]) {
     assert.throws(() => verifyPreviewTree(tree(line(path))), /PREVIEW_WINDOWS_UNSAFE_PATH/);
   }
 });
