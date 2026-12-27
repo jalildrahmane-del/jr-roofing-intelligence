@@ -69,15 +69,25 @@ try {
   assert.equal(before.split(" ").length, 4);
   await page.getByRole("button", { name: "Insert corner on map after selected", exact: true }).tap();
   await map.scrollIntoViewIfNeeded();
-  const target = await map.evaluate(svg => {
+  const getTarget = () => map.evaluate(svg => {
     const [[ax, ay], [bx, by]] = svg.querySelector("polygon").getAttribute("points").split(" ").map(pair => pair.split(",").map(Number));
     const { x, y } = new DOMPoint((ax + bx) / 2, (ay + by) / 2 - 5).matrixTransform(svg.getScreenCTM());
     return { x, y };
   });
-  await page.touchscreen.tap(target.x, target.y);
+  const tapCandidate = async () => {
+    await map.scrollIntoViewIfNeeded();
+    const target = await getTarget();
+    await page.touchscreen.tap(target.x, target.y);
+  };
+  await tapCandidate();
   const confirm = page.getByRole("button", { name: "Confirm touch placement", exact: true });
   await confirm.waitFor();
   assert.equal(await polygon.getAttribute("points"), before, "Touch staging must leave geometry unchanged");
+  await page.getByRole("button", { name: "Discard touch preview", exact: true }).tap();
+  await confirm.waitFor({ state: "hidden" });
+  assert.equal(await polygon.getAttribute("points"), before, "Discard must leave geometry unchanged");
+  await tapCandidate();
+  await confirm.waitFor();
   await confirm.tap();
   assert.equal((await polygon.getAttribute("points")).split(" ").length, 5, "Confirmation must insert one corner");
   await page.getByRole("button", { name: "Undo geographic edit", exact: true }).tap();
@@ -94,7 +104,7 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   assert.equal(await nav.count(), 0, "Authenticated workspace must not remain after sign-out");
   assert.deepEqual(errors, [], "Uncaught page errors");
-  console.log(`PASS: ${engine} iPhone viewport/touch emulation — 14 routes, sign-in/out, protected route, saved project reload, aerial touch staging/confirmation/undo, zero page errors. Physical iPhone acceptance remains required.`);
+  console.log(`PASS: ${engine} iPhone viewport/touch emulation — 14 routes, sign-in/out, protected route, saved project reload, aerial touch staging/discard/confirmation/undo, zero page errors. Physical iPhone acceptance remains required.`);
 } finally {
   try { await browser?.close(); }
   finally {
