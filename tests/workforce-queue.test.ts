@@ -29,3 +29,11 @@ test("offline queue rejects IDs that the server would trim before matching", () 
     assert.throws(() => readOfflineQueue(JSON.stringify([entry, {...entry, requestId}])), /queue is unreadable/);
   }
 });
+
+test("offline queue preserves entries whose timestamp exceeds the server limit", () => {
+  const entry = {event:"in",offline:true,requestId:"retry-id",capturedAt:"2026-12-27T08:00:00Z"};
+  const oversized = new Date(entry.capturedAt).toUTCString().padEnd(41, " ");
+  assert.ok(Number.isFinite(Date.parse(oversized)));
+  assert.throws(() => readOfflineQueue(JSON.stringify([{...entry,capturedAt:oversized}])), /queue is unreadable/);
+  assert.deepEqual(readOfflineQueue(JSON.stringify([entry])), [entry]);
+});

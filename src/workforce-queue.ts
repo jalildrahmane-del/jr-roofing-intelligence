@@ -12,6 +12,7 @@ export function readOfflineQueue(raw: string | null): any[] {
         e.requestId !== e.requestId.trim() ||
         e.requestId.length > 100 ||
         typeof e.capturedAt !== "string" ||
+        e.capturedAt.length > 40 ||
         !Number.isFinite(Date.parse(e.capturedAt)),
     )
   )
