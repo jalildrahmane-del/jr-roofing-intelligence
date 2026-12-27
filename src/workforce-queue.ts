@@ -9,6 +9,7 @@ export function readOfflineQueue(raw: string | null): any[] {
         !["in", "out", "break-start", "break-end"].includes(e.event) ||
         typeof e.requestId !== "string" ||
         !e.requestId ||
+        e.requestId !== e.requestId.trim() ||
         e.requestId.length > 100 ||
         typeof e.capturedAt !== "string" ||
         !Number.isFinite(Date.parse(e.capturedAt)),
