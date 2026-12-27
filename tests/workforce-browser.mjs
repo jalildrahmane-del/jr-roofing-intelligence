@@ -229,14 +229,20 @@ try {
     .getByRole("button", { name: "Sync pending offline events" })
     .click();
   await page.getByText(/2 pending/).waitFor();
-  await page.evaluate(() => {
-    const key=Object.keys(localStorage).find(k=>k.startsWith("jr-workforce-queue:"));
-    localStorage.setItem(key,"{}");
-  });
-  await page.reload();
-  await page.getByText(/Saved offline queue cannot be read/).waitFor();
-  assert.equal(await page.getByRole("button",{name:"Sync pending offline events"}).isDisabled(),true);
-  assert.equal(await page.evaluate(()=>localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith("jr-workforce-queue:")))),"{}");
+  const storedEvent = {event:"out",offline:true,requestId:"fixture-retry-id",capturedAt:"2026-12-27T08:00:00Z"};
+  for (const raw of ["{}", "", JSON.stringify([{...storedEvent, requestId:" fixture-retry-id"}]),
+    JSON.stringify([{...storedEvent, capturedAt:new Date(storedEvent.capturedAt).toUTCString().padEnd(41," ")}])]) {
+    const queueKey = await page.evaluate(value => {
+      const key=Object.keys(localStorage).find(k=>k.startsWith("jr-workforce-queue:"));
+      if (!key) throw new Error("Expected synthetic attendance queue key");
+      localStorage.setItem(key,value);
+      return key;
+    }, raw);
+    await page.reload();
+    await page.getByText(/Saved offline queue cannot be read/).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Sync pending offline events"}).isDisabled(),true);
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),queueKey),raw);
+  }
 
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
