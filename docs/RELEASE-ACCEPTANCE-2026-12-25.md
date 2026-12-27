@@ -113,3 +113,10 @@ The integrated run tested `b5d372f15a92909f0b0c5028962249d6166b59ea`. Record phy
 - [#260](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/260) pins the same commit for archive preflight, naming and contents. [Post-merge CI](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52065270567) passed on `223585bf27b3f9d6cd8968073ccd22b86cd1f9be`, including hosted Windows packaging.
 
 For physical acceptance, use a clean checkout of a current main commit with passing full CI. Review its tracked content before packaging locally. On the owner’s Windows device, extract to a path with spaces and use a disposable synthetic preview: verify initial account creation, restart without resetting saved fictional data, local-only browser access, and PDF export. Record the commit, CI run, Windows and browser versions, and each outcome. Keep this gate open until those checks are recorded.
+
+### A06 — Offline attendance queue integrity
+
+- [#264](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/264) distinguishes missing storage from a corrupt empty value. [Post-merge CI](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52118734384) passed on `c8c15871404be9c4a0a05fcc01c9aec5f1c8110f`.
+- [#265](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/265) rejects retry IDs with surrounding whitespace before sync so separate entries cannot collapse into the same server ID. [Post-merge CI](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52133589934) passed on `67f9bb4eaee8b372871892e26008dd4a8ec7c140`. Both fixes preserve the stored queue when it cannot be read.
+
+For device acceptance, use a fictional worker and project. Queue attendance offline, reload, restore connectivity and retry; verify that each event arrives once and remains pending until independently verified. In a disposable profile, verify unreadable storage blocks sync and remains intact. Record the device, browser, commit and outcomes. The pending/incomplete overlap policy remains an owner decision; these checks do not change it or approve real-worker use.
