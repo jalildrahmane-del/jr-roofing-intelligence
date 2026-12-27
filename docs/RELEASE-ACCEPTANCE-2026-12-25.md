@@ -105,3 +105,10 @@ Use the [combined main validation for `8d93105`](https://github.com/jalildrahman
 | A03/A12 | [#257](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/257), `b5d372f1` | [PR CI 52021706087](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52021706087) · [Main CI 52022179665](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52022179665) | Hosted WebKit staged, confirmed and undid a synthetic touch edit. Physical iPhone Safari and owner Windows acceptance remain open. |
 
 The integrated run tested `b5d372f15a92909f0b0c5028962249d6166b59ea`. Record physical-device outcomes separately from hosted CI, with the exact tested commit, device, browser and tester. No formal pilot gate is closed by this evidence.
+
+### A12 — Windows preview: verified source and physical handoff
+
+- [#259](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/259) rejects Windows console device names in archive paths. [Post-merge CI](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52053171569) passed on `34291262eccd7fd3392a184785cd8378f5f21309`.
+- [#260](https://github.com/jalildrahmane-del/jr-roofing-intelligence/pull/260) pins the same commit for archive preflight, naming and contents. [Post-merge CI](https://github.com/jalildrahmane-del/jr-roofing-intelligence/actions/runs/52065270567) passed on `223585bf27b3f9d6cd8968073ccd22b86cd1f9be`, including hosted Windows packaging.
+
+For physical acceptance, use a clean checkout of a current main commit with passing full CI. Review its tracked content before packaging locally. On the owner’s Windows device, extract to a path with spaces and use a disposable synthetic preview: verify initial account creation, restart without resetting saved fictional data, local-only browser access, and PDF export. Record the commit, CI run, Windows and browser versions, and each outcome. Keep this gate open until those checks are recorded.
