@@ -19,7 +19,7 @@ export function verifyPreviewTree(raw: Uint8Array) {
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i], folded = part.toLowerCase();
       if (!part || part === "." || part === ".." || /[\x00-\x1f\x7f<>:"\\|?*]/.test(part) || /[. ]$/.test(part) ||
-        /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part)) reject("PREVIEW_WINDOWS_UNSAFE_PATH");
+        /^(con|conin\$|conout\$|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part)) reject("PREVIEW_WINDOWS_UNSAFE_PATH");
       if (blockedDirs.has(folded) || folded.startsWith(".env") ||
         /(?:\.sqlite(?:3)?(?:$|[-.])|\.db(?:$|[-.])|\.(?:pem|key|pfx|p12|jks|kdbx)$)/.test(folded) ||
         /^(?:id_rsa|id_ed25519|credentials\.json|secrets\.json)(?:$|\.)/.test(folded)) reject("PREVIEW_SENSITIVE_PATH");
