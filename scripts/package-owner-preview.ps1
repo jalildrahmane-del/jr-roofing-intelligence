@@ -7,12 +7,14 @@ $branch = (& git branch --show-current).Trim()
 if ($branch -ne "main") { throw "Preview releases must be packaged from verified main, not $branch" }
 if ((& git status --porcelain).Length -gt 0) { throw "Uncommitted changes detected. Packaging cancelled." }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 24+ is required for archive preflight." }
-& node scripts/preview-archive-policy.ts
+$commit = & git rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0 -or $commit -notmatch "^(?:[0-9a-f]{40}|[0-9a-f]{64})$") { throw "Could not resolve the preview commit." }
+& node scripts/preview-archive-policy.ts $commit
 if ($LASTEXITCODE -ne 0) { throw "Preview archive path/type preflight failed." }
-$sha = (& git rev-parse --short HEAD).Trim()
+$sha = (& git rev-parse --short $commit).Trim()
 $target = Join-Path (Get-Location) "JR-Roofing-Owner-Preview-$sha.zip"
 if (Test-Path $target) { throw "Archive already exists: $target" }
-& git archive --format=zip "--output=$target" HEAD
+& git archive --format=zip "--output=$target" $commit
 if ($LASTEXITCODE -ne 0) { throw "Git archive failed." }
 Write-Host "Created $target"
 Write-Host "This archive contains source and a Windows launcher. Node.js 24+ is required."

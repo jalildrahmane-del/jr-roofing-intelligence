@@ -39,9 +39,12 @@ test("actual Git tree checks tracked HEAD only, not local untracked secrets", ()
     git("init"); git("config", "user.email", "test@example.invalid"); git("config", "user.name", "Synthetic");
     for (const path of required) { const file = join(cwd, path); mkdirSync(dirname(file), {recursive:true}); writeFileSync(file, "synthetic"); }
     git("add", "."); git("commit", "-m", "synthetic source");
+    const approved = execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim();
     writeFileSync(join(cwd, ".env.local"), "synthetic");
     assert.equal(inspectPreviewTree(cwd).trackedFiles, required.length);
     git("add", ".env.local"); git("commit", "-m", "synthetic unsafe path");
     assert.throws(() => inspectPreviewTree(cwd), /PREVIEW_SENSITIVE_PATH/);
+    assert.equal(inspectPreviewTree(cwd, approved).trackedFiles, required.length);
+    assert.throws(() => inspectPreviewTree(cwd, "--help"), /PREVIEW_TREE_INVALID/);
   } finally { rmSync(cwd, { recursive:true, force:true }); }
 });

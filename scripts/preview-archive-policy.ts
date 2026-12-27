@@ -35,13 +35,14 @@ export function verifyPreviewTree(raw: Uint8Array) {
   return { trackedFiles: files.size };
 }
 
-export function inspectPreviewTree(cwd = process.cwd()) {
-  return verifyPreviewTree(execFileSync("git", ["ls-tree", "-rz", "--full-tree", "HEAD"], { cwd, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }));
+export function inspectPreviewTree(cwd = process.cwd(), commit = "HEAD") {
+  if (commit !== "HEAD" && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit)) reject("PREVIEW_TREE_INVALID");
+  return verifyPreviewTree(execFileSync("git", ["ls-tree", "-rz", "--full-tree", commit], { cwd, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const result = inspectPreviewTree();
+    const result = inspectPreviewTree(process.cwd(), process.argv[2]);
     console.log(`Preview archive path/type checks passed (${result.trackedFiles} tracked files); manual content review remains required.`);
   } catch (error) {
     const message = error instanceof Error && /^PREVIEW_[A-Z_]+$/.test(error.message) ? error.message : "PREVIEW_TREE_READ_FAILED";
