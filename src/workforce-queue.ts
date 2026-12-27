@@ -1,5 +1,5 @@
 export function readOfflineQueue(raw: string | null): any[] {
-  const value = JSON.parse(raw || "[]");
+  const value = JSON.parse(raw ?? "[]");
   if (
     !Array.isArray(value) ||
     value.some(
