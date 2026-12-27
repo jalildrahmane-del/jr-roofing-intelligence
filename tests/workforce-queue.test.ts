@@ -22,3 +22,10 @@ test("offline queue rejects duplicate request IDs instead of silently conflating
   assert.throws(()=>readOfflineQueue(JSON.stringify([first,second])),/duplicate event IDs/);
   assert.equal(readOfflineQueue(JSON.stringify([first,{...second,requestId:"different-retry-id"}])).length,2);
 });
+
+test("offline queue rejects IDs that the server would trim before matching", () => {
+  const entry = {event:"in",offline:true,requestId:"retry-id",capturedAt:"2026-12-27T08:00:00Z"};
+  for (const requestId of [" ", " retry-id", "retry-id\t"]) {
+    assert.throws(() => readOfflineQueue(JSON.stringify([entry, {...entry, requestId}])), /queue is unreadable/);
+  }
+});
