@@ -69,6 +69,18 @@ jobs:
           git switch -C main
           if ($LASTEXITCODE -ne 0) { throw 'Local test checkout failed.' }
           $sha = (git rev-parse --short HEAD).Trim()
+          $badIndex = Join-Path $env:RUNNER_TEMP ("jr-invalid-index-" + [guid]::NewGuid())
+          $priorIndex = $env:GIT_INDEX_FILE
+          try {
+            Set-Content -LiteralPath $badIndex -Value 'synthetic invalid index'
+            $env:GIT_INDEX_FILE = $badIndex
+            powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-owner-preview.ps1
+            if ($LASTEXITCODE -eq 0) { throw 'Packaging succeeded without verifying a clean checkout.' }
+            if (Test-Path "JR-Roofing-Owner-Preview-$sha.zip") { throw 'Failed preflight left a preview archive.' }
+          } finally {
+            $env:GIT_INDEX_FILE = $priorIndex
+            Remove-Item -LiteralPath $badIndex -Force
+          }
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-owner-preview.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows package script failed.' }
           $archive = Join-Path (Get-Location) "JR-Roofing-Owner-Preview-$sha.zip"
