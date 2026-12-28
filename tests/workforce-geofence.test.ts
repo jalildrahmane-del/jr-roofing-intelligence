@@ -23,3 +23,19 @@ test("stale, future, invalid and impossible fixes fail closed", () => {
   assert.throws(() => assessAttendanceFix(site, fix(site.latitude, -1), now), /accuracy/);
   assert.throws(() => assessAttendanceFix({ ...site, radiusMetres: 0 }, fix(site.latitude, 10), now), /radius/);
 });
+
+test("an accuracy circle touching the site from outside remains uncertain", () => {
+  const sample = fix(site.latitude + 0.001, 10);
+  const { distanceMetres } = assessAttendanceFix(site, sample, now);
+  const radiusMetres = distanceMetres - sample.accuracyMetres;
+  assert.equal(assessAttendanceFix({ ...site, radiusMetres }, sample, now).status, "uncertain");
+  assert.equal(assessAttendanceFix({ ...site, radiusMetres: radiusMetres - 0.01 }, sample, now).status, "outside");
+});
+
+test("GPS freshness includes the configured endpoints and rejects the next millisecond", () => {
+  for (const [validOffset, invalidOffset] of [[-120000, -120001], [5000, 5001]]) {
+    const at = (offset: number) => fix(site.latitude, 10, new Date(now + offset).toISOString());
+    assert.equal(assessAttendanceFix(site, at(validOffset), now).status, "within");
+    assert.throws(() => assessAttendanceFix(site, at(invalidOffset), now), /stale/);
+  }
+});
