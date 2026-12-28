@@ -83,6 +83,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
           node --test tests/owner-preview-account.test.ts tests/owner-preview-launcher.test.ts tests/preview-archive-policy.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'Windows account/launcher/archive tests failed.' }
+          node --test tests/recovery-preflight.test.ts tests/synthetic-recovery-drill.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Windows synthetic recovery checks failed.' }
           $env:JR_DB = Join-Path $env:RUNNER_TEMP ("jr-owner-smoke-" + [guid]::NewGuid() + ".sqlite")
           node scripts/check-owner-account.ts
           if ($LASTEXITCODE -ne 1) { throw 'Missing database check did not require setup.' }
