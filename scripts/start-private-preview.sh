@@ -20,6 +20,7 @@ if [[ "$confirmation" != "PRIVATE" ]]; then
   exit 1
 fi
 unset confirmation
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 npm ci
 npm run build
 if node scripts/check-owner-account.ts; then
