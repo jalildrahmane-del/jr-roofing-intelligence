@@ -44,6 +44,8 @@ export async function prepareSitePhoto(file: File): Promise<string> {
     if (!context) throw Error("Image processing unavailable");
     context.drawImage(photo.source, 0, 0, canvas.width, canvas.height);
     const result = canvas.toDataURL("image/jpeg", 0.7);
+    if (!result.startsWith("data:image/jpeg;base64,") || result.length === "data:image/jpeg;base64,".length)
+      throw Error("Unable to encode photograph as JPEG");
     if (result.length > 1400000) throw Error("Compressed photograph too large. Choose a smaller photograph.");
     return result;
   } finally {
