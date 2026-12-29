@@ -14,7 +14,9 @@ export type QualityRow = {
   due: string;
 };
 export function qualityHandoverOverview(records: RecordItem[], today: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || Number.isNaN(Date.parse(today))) throw Error("Invalid report date");
+  const parsed = new Date(today + "T00:00:00Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10) !== today)
+    throw Error("Invalid report date");
   const rows: QualityRow[] = (["holdpoint","snag","handoverItem"] as const).flatMap(kind =>
     current(records,kind).map(item => {
       const review = records.filter(r=>r.kind==="gateReview" && r.data.targetId===item.id).at(-1);
