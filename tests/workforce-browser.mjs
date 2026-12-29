@@ -453,6 +453,21 @@ try {
   await dailyForm.getByLabel("Site conditions (weather and access)",{exact:true}).fill("Dry; access clear");
   await dailyForm.getByLabel("Delays or restrictions (write 'None' if applicable)",{exact:true}).fill("None");
   await dailyForm.getByLabel("Plan for next shift",{exact:true}).fill("Continue overlay");
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toDataURL;
+    // Fail only the next JPEG export; fixture PNG generation still works.
+    HTMLCanvasElement.prototype.toDataURL = function (type, ...args) {
+      if (type === "image/jpeg") {
+        HTMLCanvasElement.prototype.toDataURL = original;
+        return "data:,";
+      }
+      return original.call(this, type, ...args);
+    };
+  });
+  await dailyForm.getByLabel("Site photographs (1–4)",{exact:true}).setInputFiles({name:"roof.png",mimeType:"image/png",buffer:Buffer.from(await page.evaluate(()=>{const c=document.createElement("canvas");c.width=16;c.height=16;c.getContext("2d").fillRect(0,0,16,16);return c.toDataURL("image/png").split(",")[1];}),"base64")});
+  await dailyForm.getByRole("alert").filter({hasText: "Unable to encode photograph as JPEG"}).waitFor();
+  assert.equal(await dailyForm.getByLabel("Photo 1 caption",{exact:true}).count(),0);
+  assert.equal(await dailyForm.getByLabel("Works completed",{exact:true}).inputValue(),"Draft overlay works");
   await dailyForm.getByLabel("Site photographs (1–4)",{exact:true}).setInputFiles({name:"roof.png",mimeType:"image/png",buffer:Buffer.from(await page.evaluate(()=>{const c=document.createElement("canvas");c.width=16;c.height=16;c.getContext("2d").fillRect(0,0,16,16);return c.toDataURL("image/png").split(",")[1];}),"base64")});
   await dailyForm.getByLabel("Photo 1 caption",{exact:true}).fill("West roof evidence");
   await context.setOffline(true);
