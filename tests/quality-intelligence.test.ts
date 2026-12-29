@@ -23,3 +23,9 @@ test("a failed inspection is never reported as accepted",()=>{
  assert.equal(result.acceptedInspections,0);
  assert.equal(result.inspections[0].status,"failed");
 });
+
+test("quality overview accepts leap day and rejects impossible calendar dates", () => {
+  assert.doesNotThrow(() => qualityHandoverOverview([], "2028-02-29"));
+  for (const date of ["2026-02-29", "2026-04-31", "2026-12-32"])
+    assert.throws(() => qualityHandoverOverview([], date), /Invalid report date/);
+});
