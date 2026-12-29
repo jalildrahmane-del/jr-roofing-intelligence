@@ -33,3 +33,15 @@ test('site photo releases object URL after failed decoding', async () => {
     assert.equal(revoked,'blob:bad-photo');
   } finally {Object.assign(globals,original);}
 });
+
+test('site photo rejects an empty canvas export and still releases the bitmap', async () => {
+  const globals = globalThis as any;
+  const original = {createImageBitmap: globals.createImageBitmap, document: globals.document};
+  let closed = false;
+  try {
+    globals.createImageBitmap = async () => ({width: 100, height: 100, close: () => { closed = true; }});
+    globals.document = {createElement: () => ({getContext: () => ({drawImage() {}}), toDataURL: () => 'data:,'})};
+    await assert.rejects(prepareSitePhoto({type: 'image/jpeg', size: 100} as File), /Unable to encode photograph/);
+    assert.equal(closed, true);
+  } finally { Object.assign(globals, original); }
+});
